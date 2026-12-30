@@ -1,0 +1,8 @@
+.gradle
+build/
+.idea
+.vscode/
+
+# 로컬 DB 파일
+*.db
+*.db-journal

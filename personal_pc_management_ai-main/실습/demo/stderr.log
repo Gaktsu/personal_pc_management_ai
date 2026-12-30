@@ -1,0 +1,36 @@
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=[.gradle, .vscode, build, gradle, src]
+[getFileMetadata] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/build.gradle, result=size=619 bytes, type=file, created=2026-12-22T07:42:52.881810353Z, modified=2026-12-22T08:42:08.574804289Z, accessed=2026-12-22T08:42:18.908960963Z
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=24358467 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=24358849 bytes
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=[.gradle, .vscode, build, gradle, src]
+[getFileMetadata] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/build.gradle, result=size=619 bytes, type=file, created=2026-12-22T07:42:52.881810353Z, modified=2026-12-22T08:42:08.574804289Z, accessed=2026-12-22T08:42:18.908960963Z
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=7127 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=24434891 bytes
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=[.gradle, .vscode, build, gradle, src]
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/.gradle, result=471996 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/.vscode, result=0 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/build, result=23889928 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/gradle, result=49435 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=7127 bytes
+[add] x=30.0, y=30.0, result=60.0
+[add] x=60.0, y=60.0, result=120.0
+[add] x=120.0, y=120.0, result=240.0
+[add] x=240.0, y=60.0, result=300.0
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=[.gradle, .vscode, build, gradle, src]
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo, result=24436044 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/build, result=23889928 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/.gradle, result=471996 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/gradle, result=49435 bytes
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=7127 bytes
+[getFolderSize] input=/home/minsung/dfjdsafkl, result=error: java.lang.IllegalArgumentException: 폴더가 아니거나 존재하지 않음: /home/minsung/dfjdsafkl
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/gradle, result=49435 bytes
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=[main, test]
+[getFileMetadata] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/build.gradle, result=size=619 bytes, type=file, created=2026-12-22T07:42:52.881810353Z, modified=2026-12-22T08:42:08.574804289Z, accessed=2026-12-22T08:42:18.908960963Z
+[getFolderSize] input=/nope, result=error: java.nio.file.NoSuchFileException: /nope
+[getFolderSize] input=/nope, result=error: java.nio.file.NoSuchFileException: /nope
+[getFolderSize] input=/etc/hostname, result=error: java.nio.file.NotDirectoryException: /etc/hostname
+[getFileMetadata] input=/nope, result=error: java.nio.file.NoSuchFileException: /nope
+[listSubdirectories] input=/nope, result=error: java.nio.file.NoSuchFileException: /nope
+[listSubdirectories] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=[main, test]
+[getFileMetadata] input=/etc/hostname, result=size=21 bytes, type=file, created=2026-08-26T12:16:09.721724426Z, modified=2026-08-26T12:16:09.721906634Z, accessed=2026-12-23T06:01:52.800200702Z
+[getFolderSize] input=/home/minsung/Desktop/IDEA/personal_pc_mangement_AI_project/실습/demo/src, result=7456 bytes
