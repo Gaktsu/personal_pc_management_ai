@@ -1,0 +1,63 @@
+# DB 상세설계 v0.4의 4장 FK와 6.4 삭제 매트릭스 (temp_evidence->request_target은 V2에서 RESTRICT로 변경)
+target(parent_id)->target(id) SET NULL
+target(created_request_id)->analysis_request(id) RESTRICT
+program(created_request_id)->analysis_request(id) RESTRICT
+program_metadata(program_id)->program(id) RESTRICT
+target_metadata(target_id)->target(id) RESTRICT
+analysis_result(target_id)->target(id) RESTRICT
+evidence(source_target_id)->target(id) SET NULL
+evidence(source_program_id)->program(id) SET NULL
+evidence(source_relationship_id)->relationship(id) SET NULL
+analysis_evidence(analysis_result_id)->analysis_result(id) RESTRICT
+analysis_evidence(evidence_id)->evidence(id) RESTRICT
+program_target(program_id)->program(id) RESTRICT
+program_target(target_id)->target(id) RESTRICT
+program_target_role(program_id,target_id)->program_target(program_id,target_id) RESTRICT
+program_target_evidence(program_id,target_id)->program_target(program_id,target_id) RESTRICT
+program_target_evidence(evidence_id)->evidence(id) RESTRICT
+relationship_target(relationship_id)->relationship(id) RESTRICT
+relationship_target(target_id)->target(id) RESTRICT
+relationship_evidence(relationship_id)->relationship(id) RESTRICT
+relationship_evidence(evidence_id)->evidence(id) RESTRICT
+request_target(request_id)->analysis_request(id) CASCADE
+request_target(target_id)->target(id) RESTRICT
+request_budget(request_id)->analysis_request(id) CASCADE
+submission_receipt(request_id)->analysis_request(id) CASCADE
+analysis_batch(request_id)->analysis_request(id) CASCADE
+analysis_batch_target(request_id,batch_id)->analysis_batch(request_id,id) CASCADE
+analysis_batch_target(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_target_metadata(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_program_observation(request_id)->analysis_request(id) CASCADE
+temp_program_observation(program_id)->program(id) RESTRICT
+temp_analysis_result(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_analysis_result(request_id,batch_id,target_id)->analysis_batch_target(request_id,batch_id,target_id) CASCADE
+temp_evidence(request_id)->analysis_request(id) CASCADE
+temp_evidence(source_program_id)->program(id) RESTRICT
+temp_evidence(request_id,source_target_id)->request_target(request_id,target_id) RESTRICT
+temp_evidence(source_relationship_id)->relationship(id) RESTRICT
+temp_evidence(request_id,source_temp_relationship_id)->temp_relationship(request_id,id) RESTRICT
+temp_analysis_evidence(evidence_id)->evidence(id) RESTRICT
+temp_analysis_evidence(request_id,temp_analysis_result_id)->temp_analysis_result(request_id,id) CASCADE
+temp_analysis_evidence(request_id,temp_evidence_id)->temp_evidence(request_id,id) CASCADE
+temp_relationship(request_id)->analysis_request(id) CASCADE
+temp_relationship(request_id,batch_id)->analysis_batch(request_id,id) CASCADE
+temp_relationship_target(request_id,relationship_id)->temp_relationship(request_id,id) CASCADE
+temp_relationship_target(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_relationship_evidence(evidence_id)->evidence(id) RESTRICT
+temp_relationship_evidence(request_id,relationship_id)->temp_relationship(request_id,id) CASCADE
+temp_relationship_evidence(request_id,temp_evidence_id)->temp_evidence(request_id,id) CASCADE
+temp_group(request_id)->analysis_request(id) CASCADE
+temp_group(program_id)->program(id) RESTRICT
+temp_group(request_id,batch_id)->analysis_batch(request_id,id) CASCADE
+temp_group_target(request_id,temp_group_id)->temp_group(request_id,id) CASCADE
+temp_group_target(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_group_target_role(request_id,temp_group_id,target_id)->temp_group_target(request_id,temp_group_id,target_id) CASCADE
+temp_group_evidence(evidence_id)->evidence(id) RESTRICT
+temp_group_evidence(request_id,temp_group_id)->temp_group(request_id,id) CASCADE
+temp_group_evidence(request_id,temp_evidence_id)->temp_evidence(request_id,id) CASCADE
+temp_grouping_report(request_id)->analysis_request(id) CASCADE
+temp_grouping_report(request_id,batch_id)->analysis_batch(request_id,id) CASCADE
+temp_grouping_report_target(request_id,report_id)->temp_grouping_report(request_id,id) CASCADE
+temp_grouping_report_target(request_id,target_id)->request_target(request_id,target_id) CASCADE
+temp_grouping_report_group(request_id,report_id)->temp_grouping_report(request_id,id) CASCADE
+temp_grouping_report_group(request_id,group_id)->temp_group(request_id,id) RESTRICT

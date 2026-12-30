@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: pc-cleanup-mcp-server
+  transaction:
+    # 커밋이 SQLITE_BUSY로 실패하면 바로 롤백한다. 롤백하지 않으면 연결을 정리하며 자동 커밋을 다시 켤 때
+    # sqlite-jdbc가 남은 트랜잭션을 커밋해, 실패로 보고한 변경이 저장될 수 있다.
+    rollback-on-commit-failure: true
+
+# DB 경로(pc-agent.database.path)와 잠금 대기 시간(pc-agent.database.busy-timeout-ms)의 기본값은
+# 두 프로세스가 어긋나지 않도록 core의 DatabaseProperties에서 정의한다.
+# 재정의할 때는 두 프로세스에 같은 환경 변수(PCAGENT_DATABASE_PATH, PCAGENT_DATABASE_BUSYTIMEOUTMS)를 전달한다.
+pc-agent:
+  database:
+    create-if-missing: false

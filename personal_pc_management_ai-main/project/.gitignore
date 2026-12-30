@@ -1,0 +1,21 @@
+# Gradle / IDE
+.gradle/
+build/
+.idea/
+*.iml
+out/
+
+# SQLite DB 및 부속 파일
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite3-journal
+
+# 로컬 데이터 및 임시 데이터
+/data/
+/tmp/
+*.tmp

@@ -1,0 +1,18 @@
+plugins {
+    id 'java-library'
+    id 'java-test-fixtures'
+}
+
+dependencies {
+    api 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.xerial:sqlite-jdbc'
+
+    testFixturesImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+}
+
+// 테스트용 임시 DB는 application의 실제 마이그레이션 SQL로 만든다. 운영 코드에는 포함되지 않는다.
+tasks.named('processTestFixturesResources') {
+    from(rootProject.file('application/src/main/resources/db/migration')) {
+        into 'test-schema'
+    }
+}

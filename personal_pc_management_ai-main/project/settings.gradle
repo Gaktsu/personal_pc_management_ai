@@ -1,0 +1,3 @@
+rootProject.name = 'pc-cleanup-agent'
+
+include 'core', 'application', 'mcp-server'

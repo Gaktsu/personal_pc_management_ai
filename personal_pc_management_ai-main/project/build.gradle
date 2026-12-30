@@ -1,0 +1,40 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'org.springframework.boot' version '4.2.1' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    group = 'com.aiagent'
+    version = '0.0.1-SNAPSHOT'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        // 라이브러리 버전은 Spring Boot BOM 한 곳에서 관리한다.
+        implementation platform(SpringBootPlugin.BOM_COORDINATES)
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-parameters'
+    }
+
+    tasks.named('test') {
+        useJUnitPlatform()
+        // 테스트 클래스마다 별도의 임시 DB를 사용하므로 클래스 단위로 병렬 실행한다.
+        maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(2)))
+    }
+}

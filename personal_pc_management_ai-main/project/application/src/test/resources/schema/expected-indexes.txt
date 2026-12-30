@@ -1,0 +1,38 @@
+# DB 상세설계 v0.4의 UNIQUE와 6.2 인덱스 (PK가 만드는 인덱스 제외)
+target(parent_id)
+target(absolute_path) UNIQUE PARTIAL
+target(created_request_id,absolute_path) UNIQUE PARTIAL
+analysis_result(target_id) UNIQUE
+evidence(source_target_id)
+evidence(source_program_id)
+evidence(source_relationship_id)
+analysis_evidence(evidence_id)
+program_target(target_id)
+program_target_evidence(evidence_id)
+relationship(relationship_key) UNIQUE
+relationship_target(target_id)
+relationship_evidence(evidence_id)
+analysis_batch(request_id,id) UNIQUE
+analysis_batch(request_id,stage,batch_order) UNIQUE
+temp_analysis_result(request_id,target_id) UNIQUE
+temp_analysis_result(request_id,id) UNIQUE
+temp_analysis_result(request_id,submission_id) UNIQUE
+temp_evidence(request_id,id) UNIQUE
+temp_analysis_evidence(request_id)
+temp_analysis_evidence(request_id,temp_analysis_result_id,evidence_id) UNIQUE PARTIAL
+temp_analysis_evidence(request_id,temp_analysis_result_id,temp_evidence_id) UNIQUE PARTIAL
+temp_relationship(request_id,id) UNIQUE
+temp_relationship(request_id,relationship_key,grouping_revision) UNIQUE
+temp_relationship(request_id,submission_id) UNIQUE
+temp_relationship_evidence(request_id)
+temp_relationship_evidence(request_id,relationship_id,evidence_id) UNIQUE PARTIAL
+temp_relationship_evidence(request_id,relationship_id,temp_evidence_id) UNIQUE PARTIAL
+temp_group(request_id,id) UNIQUE
+temp_group(request_id,program_id,grouping_revision) UNIQUE
+temp_group(request_id,submission_id) UNIQUE
+temp_group_evidence(request_id)
+temp_group_evidence(request_id,temp_group_id,evidence_id) UNIQUE PARTIAL
+temp_group_evidence(request_id,temp_group_id,temp_evidence_id) UNIQUE PARTIAL
+temp_grouping_report(request_id,id) UNIQUE
+temp_grouping_report(request_id,grouping_revision) UNIQUE
+temp_grouping_report(request_id,submission_id) UNIQUE
