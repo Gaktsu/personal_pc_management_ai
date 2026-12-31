@@ -13,6 +13,7 @@ import com.aiagent.application.repository.ConfirmedResultRepository;
 import com.aiagent.application.repository.FinalizationQueryRepository;
 import com.aiagent.application.repository.RequestCleanupRepository;
 import com.aiagent.application.repository.RequestControlRepository;
+import com.aiagent.core.repository.RequestRepository;
 import com.aiagent.core.repository.TargetRepository;
 import com.aiagent.core.testing.TestData;
 
@@ -50,6 +51,7 @@ abstract class FinalizationTestSupport {
     @Autowired TransactionTemplate transaction;
     @Autowired FinalizationService service;
     @Autowired RequestControlRepository control;
+    @Autowired RequestRepository requests;
     @Autowired FinalizationQueryRepository query;
     @Autowired TargetRepository targets;
     @Autowired FinalizationApplier applier;
@@ -78,7 +80,7 @@ abstract class FinalizationTestSupport {
 
     /** 이번 요청에 포함되지 않은 확정 폴더 */
     long confirmedOutside(String path) {
-        return id("INSERT INTO target (name, type, registration_status, absolute_path) VALUES ('t', 'DIRECTORY', 'CONFIRMED', ?)",
+        return id("INSERT INTO target (name, type, registration_status, absolute_path, volume_id) VALUES ('t', 'DIRECTORY', 'CONFIRMED', ?, 'v')",
                 root + path);
     }
 
@@ -106,17 +108,17 @@ abstract class FinalizationTestSupport {
 
     void observe(long target, String treeHash, String directHash, String coverageHash, long size) {
         jdbc.update("INSERT INTO temp_target_metadata VALUES (?, ?, NULL, 'GENERAL', ?, 'COMPLETE', 0, ?, ?, ?, ?, 'SUCCESS',"
-                + " 'NEW_OBSERVATION')", request, target, TIME, coverageHash, treeHash, size, directHash);
+                + " 'NEW_OBSERVATION', 'v', 0, 0)", request, target, TIME, coverageHash, treeHash, size, directHash);
     }
 
     void observeFailure(long target) {
         jdbc.update("INSERT INTO temp_target_metadata VALUES (?, ?, NULL, 'GENERAL', ?, 'UNEXPECTED_MISSING', 0, NULL, NULL,"
-                + " 3, NULL, 'FAILED', 'UNKNOWN')", request, target, TIME);
+                + " 3, NULL, 'FAILED', 'UNKNOWN', 'v', 0, 0)", request, target, TIME);
     }
 
     void observeDeleted(long target) {
         jdbc.update("INSERT INTO temp_target_metadata VALUES (?, ?, NULL, 'GENERAL', ?, 'COMPLETE', 0, NULL, NULL, NULL, NULL,"
-                + " 'SUCCESS', 'DELETED_CONFIRMED')", request, target, TIME);
+                + " 'SUCCESS', 'DELETED_CONFIRMED', 'v', 0, 0)", request, target, TIME);
     }
 
     /** 대상을 출처로 하는 근거. 현재 관찰값의 지문을 수집 당시 지문으로 저장하므로 observe를 먼저 호출해야 한다. */
@@ -267,7 +269,7 @@ abstract class FinalizationTestSupport {
                 }
                 super.executeWithoutResult(work);
             }
-        }, control, query, targets, applier, cleanup);
+        }, control, requests, query, targets, applier, cleanup);
     }
 
     /** 기존 판단 하나를 새 판단으로 교체하는 요청 */

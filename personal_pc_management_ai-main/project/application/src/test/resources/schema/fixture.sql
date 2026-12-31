@@ -3,13 +3,13 @@ INSERT INTO analysis_request (id, root_path, min_size_bytes, status, started_at,
 INSERT INTO analysis_request (id, root_path, min_size_bytes, status, started_at, settings, grouping_revision, regroup_count) VALUES (2, 'D:\', 0, 'ANALYZING', '2026-12-30T00:00:00Z', '{}', 0, 0);
 
 -- 1: 루트, 2: 캐시, 3: 교체될 기존 디렉토리, 4: 3의 하위 파일, 10: 3과 같은 경로의 신규 파일, 11: 미승격, 20: 요청 2 소유
-INSERT INTO target VALUES (1, NULL, 'C:', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\');
-INSERT INTO target VALUES (2, 1, 'cache', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\cache');
-INSERT INTO target VALUES (3, 1, 'old', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\old');
-INSERT INTO target VALUES (4, 3, 'a.bin', 'FILE', 'CONFIRMED', NULL, 'C:\old\a.bin');
-INSERT INTO target VALUES (10, 1, 'old', 'FILE', 'PROVISIONAL', 1, 'C:\old');
-INSERT INTO target VALUES (11, 1, 'skipped', 'DIRECTORY', 'PROVISIONAL', 1, 'C:\skipped');
-INSERT INTO target VALUES (20, NULL, 'D:', 'DIRECTORY', 'PROVISIONAL', 2, 'D:\');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (1, NULL, 'C:', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (2, 1, 'cache', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\cache');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (3, 1, 'old', 'DIRECTORY', 'CONFIRMED', NULL, 'C:\old');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (4, 3, 'a.bin', 'FILE', 'CONFIRMED', NULL, 'C:\old\a.bin');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (10, 1, 'old', 'FILE', 'PROVISIONAL', 1, 'C:\old');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (11, 1, 'skipped', 'DIRECTORY', 'PROVISIONAL', 1, 'C:\skipped');
+INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (20, NULL, 'D:', 'DIRECTORY', 'PROVISIONAL', 2, 'D:\');
 
 INSERT INTO program VALUES (1, 'App', NULL, 'CONFIRMED');
 INSERT INTO program VALUES (2, 'NewApp', 1, 'PROVISIONAL');
@@ -40,9 +40,9 @@ INSERT INTO analysis_batch VALUES (1, 1, 'BATCH_ANALYSIS', 0, 'SUCCEEDED', NULL,
 INSERT INTO analysis_batch VALUES (2, 1, 'GROUPING', 0, 'RUNNING', NULL, NULL, NULL);
 INSERT INTO analysis_batch VALUES (3, 2, 'BATCH_ANALYSIS', 0, 'RUNNING', NULL, NULL, NULL);
 INSERT INTO analysis_batch_target VALUES (1, 1, 2), (1, 1, 10), (2, 3, 20);
-INSERT INTO temp_target_metadata VALUES (1, 2, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 100, 'd', 'SUCCESS', 'UNCHANGED');
-INSERT INTO temp_target_metadata VALUES (1, 3, NULL, 'GENERAL', NULL, 'COMPLETE', 0, NULL, NULL, NULL, NULL, 'SUCCESS', 'DELETED_CONFIRMED');
-INSERT INTO temp_target_metadata VALUES (1, 10, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 70, 'd', 'SUCCESS', 'NEW_OBSERVATION');
+INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 2, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 100, 'd', 'SUCCESS', 'UNCHANGED');
+INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 3, NULL, 'GENERAL', NULL, 'COMPLETE', 0, NULL, NULL, NULL, NULL, 'SUCCESS', 'DELETED_CONFIRMED');
+INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 10, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 70, 'd', 'SUCCESS', 'NEW_OBSERVATION');
 INSERT INTO temp_program_observation VALUES (1, 1, '1.1', NULL, 'INSTALLED', NULL), (1, 2, NULL, NULL, 'UNKNOWN', NULL);
 INSERT INTO temp_analysis_result VALUES (1, 'p', 'CANDIDATE', 'f', 'i', 's', '2026-12-30T00:00:00Z', 'VALID', 'm', 'd', 'c', 70, 's1', 1, 1, 10);
 INSERT INTO temp_relationship VALUES (1, 1, 'example', 'r', 0, 'VALID', 'k', 's2', 1);

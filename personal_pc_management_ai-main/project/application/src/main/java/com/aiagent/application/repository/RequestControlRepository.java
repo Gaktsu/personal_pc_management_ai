@@ -4,6 +4,7 @@ import static com.aiagent.core.database.SqlValues.params;
 
 import java.time.Instant;
 
+import com.aiagent.core.model.CollectionStatus;
 import com.aiagent.core.model.EndType;
 import com.aiagent.core.model.RequestStatus;
 
@@ -36,6 +37,31 @@ public class RequestControlRepository {
                     (root_path, min_size_bytes, status, started_at, settings, grouping_revision, regroup_count)
                 VALUES (?, ?, 'COLLECTING', ?, ?, 0, 0) RETURNING id""", Long.class,
                 params(rootPath, minSizeBytes, startedAt, settings));
+    }
+
+    /**
+     * 초기 탐색을 시작했다고 기록한다. 탐색은 요청마다 한 번만 시작할 수 있다.
+     *
+     * @param requestId 분석 요청 ID
+     * @return 시작했으면 true. 이미 탐색했거나, 탐색 단계가 아니거나, 취소 요청된 요청이면 false
+     */
+    public boolean startCollection(long requestId) {
+        // 아직 탐색하지 않은 요청만 바꾸므로 두 번 호출해도 한 번만 성공한다.
+        return jdbc.update("""
+                UPDATE analysis_request SET collection_status = 'RUNNING'
+                WHERE id = ? AND collection_status = 'NOT_STARTED' AND status = 'COLLECTING'
+                AND cancel_requested_at IS NULL""", requestId) == 1;
+    }
+
+    /**
+     * 진행 중인 초기 탐색의 결과를 기록한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param result 탐색을 끝까지 마쳤으면 COMPLETED, 예외로 중단되었으면 FAILED
+     */
+    public void endCollection(long requestId, CollectionStatus result) {
+        jdbc.update("UPDATE analysis_request SET collection_status = ? WHERE id = ? AND collection_status = 'RUNNING'",
+                params(result, requestId));
     }
 
     /**

@@ -410,7 +410,7 @@ class FinalizationServiceTest extends FinalizationTestSupport {
 
     @Test
     void 파일이_폴더로_바뀌면_새_하위_대상이_있어도_기존_파일을_삭제한다() {
-        long file = id("INSERT INTO target (name, type, registration_status, absolute_path) VALUES ('t', 'FILE', 'CONFIRMED', ?)",
+        long file = id("INSERT INTO target (name, type, registration_status, absolute_path, volume_id) VALUES ('t', 'FILE', 'CONFIRMED', ?, 'v')",
                 root + "\\x");
         data.allow(request, file);
         observeDeleted(file);

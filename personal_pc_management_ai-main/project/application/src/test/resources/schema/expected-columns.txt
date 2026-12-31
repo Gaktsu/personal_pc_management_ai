@@ -6,6 +6,7 @@ target|type|TEXT|1|0|1
 target|registration_status|TEXT|1|0|1
 target|created_request_id|INTEGER|0|0|0
 target|absolute_path|TEXT|1|0|0
+target|volume_id|TEXT|0|0|0
 program|id|INTEGER|1|1|0
 program|name|TEXT|1|0|0
 program|created_request_id|INTEGER|0|0|0
@@ -84,6 +85,7 @@ analysis_request|grouping_revision|INTEGER|1|0|1
 analysis_request|regroup_count|INTEGER|1|0|1
 analysis_request|cancel_requested_at|TEXT|0|0|0
 analysis_request|end_type|TEXT|0|0|1
+analysis_request|collection_status|TEXT|1|0|1
 request_target|request_id|INTEGER|1|1|0
 request_target|target_id|INTEGER|1|1|0
 request_target|scope_type|TEXT|1|0|1
@@ -109,6 +111,9 @@ temp_target_metadata|size_bytes|INTEGER|0|0|1
 temp_target_metadata|direct_metadata_hash|TEXT|0|0|0
 temp_target_metadata|scan_status|TEXT|1|0|1
 temp_target_metadata|change_status|TEXT|1|0|1
+temp_target_metadata|volume_id|TEXT|0|0|0
+temp_target_metadata|protected_bytes|INTEGER|1|0|1
+temp_target_metadata|contains_guarded|INTEGER|1|0|1
 temp_program_observation|request_id|INTEGER|1|1|0
 temp_program_observation|program_id|INTEGER|1|1|0
 temp_program_observation|version|TEXT|0|0|0

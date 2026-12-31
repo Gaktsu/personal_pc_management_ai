@@ -182,8 +182,8 @@ class DeletionOrderTest extends SchemaTestSupport {
     void 출처나_부모가_삭제되면_참조만_NULL로_바뀐다() {
         jdbc.update("INSERT INTO relationship VALUES (9, 'k9', 'example', 'r', 'VALID')");
         jdbc.update("INSERT INTO program VALUES (9, 'p9', NULL, 'CONFIRMED')");
-        jdbc.update("INSERT INTO target VALUES (8, NULL, 'parent', 'DIRECTORY', 'CONFIRMED', NULL, 'E:\\')");
-        jdbc.update("INSERT INTO target VALUES (9, 8, 'child', 'FILE', 'CONFIRMED', NULL, 'E:\\child')");
+        jdbc.update("INSERT INTO target VALUES (8, NULL, 'parent', 'DIRECTORY', 'CONFIRMED', NULL, 'E:\\', NULL)");
+        jdbc.update("INSERT INTO target VALUES (9, 8, 'child', 'FILE', 'CONFIRMED', NULL, 'E:\\child', NULL)");
         jdbc.update("INSERT INTO evidence VALUES (9, 'RELATIONSHIP', 'src', 'c', 8, 9, 'h', 't', 'VALID', 9)");
 
         jdbc.update("DELETE FROM relationship WHERE id = 9");

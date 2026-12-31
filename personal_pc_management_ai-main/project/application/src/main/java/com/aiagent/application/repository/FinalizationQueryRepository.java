@@ -263,6 +263,32 @@ public class FinalizationQueryRepository {
     }
 
     /**
+     * 주어진 프로그램의 확정 그룹 구성원 중 확정 판단이 있는 대상을 찾는다. 이번 요청의 범위 밖에 있는 대상도 포함한다.
+     *
+     * @param programIds 프로그램 ID
+     * @return 대상 ID 목록
+     */
+    public List<Long> findJudgedMembers(Collection<Long> programIds) {
+        // 그룹 구성원(p)에 판단(r)을 연결해 판단이 있는 대상만 남긴다. 여러 그룹에 속해도 한 번만 나온다(DISTINCT).
+        return jdbc.queryForList("""
+                SELECT DISTINCT p.target_id FROM program_target p JOIN analysis_result r ON r.target_id = p.target_id
+                WHERE p.program_id IN """ + IDS + " ORDER BY p.target_id", Long.class, json(programIds));
+    }
+
+    /**
+     * 주어진 프로그램의 확정 그룹에서 재검토가 필요한 구성원을 찾는다. 이번 요청의 범위 밖에 있는 구성원도 포함한다.
+     *
+     * @param programIds 프로그램 ID
+     * @return 구성원 목록
+     */
+    public List<ProgramMember> findMembersNeedingReview(Collection<Long> programIds) {
+        // 이전 요청에서 재검토 필요로 표시한 그룹 연결을 가져온다.
+        return jdbc.query("SELECT program_id, target_id FROM program_target WHERE validity_status = 'NEEDS_REVIEW'"
+                + " AND program_id IN " + IDS + " ORDER BY program_id, target_id", rowMapper(ProgramMember.class),
+                json(programIds));
+    }
+
+    /**
      * 확정 근거 한 건을 조회한다.
      *
      * @param evidenceId 확정 근거 ID

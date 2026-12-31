@@ -36,18 +36,21 @@ public class ObservationRepository {
         jdbc.update("""
                 INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at,
                     coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes,
-                    direct_metadata_hash, scan_status, change_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    direct_metadata_hash, scan_status, change_status, protected_bytes, contains_guarded, volume_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (request_id, target_id) DO UPDATE SET
                     modified_at = excluded.modified_at, protection_status = excluded.protection_status,
                     collected_at = excluded.collected_at, coverage_status = excluded.coverage_status,
                     excluded_protected_count = excluded.excluded_protected_count,
                     coverage_hash = excluded.coverage_hash, metadata_hash = excluded.metadata_hash,
                     size_bytes = excluded.size_bytes, direct_metadata_hash = excluded.direct_metadata_hash,
-                    scan_status = excluded.scan_status, change_status = excluded.change_status""",
+                    scan_status = excluded.scan_status, change_status = excluded.change_status,
+                    protected_bytes = excluded.protected_bytes, contains_guarded = excluded.contains_guarded,
+                    volume_id = excluded.volume_id""",
                 params(o.requestId(), o.targetId(), o.modifiedAt(), o.protectionStatus(), o.collectedAt(),
                         o.coverageStatus(), o.excludedProtectedCount(), o.coverageHash(), o.metadataHash(),
-                        o.sizeBytes(), o.directMetadataHash(), o.scanStatus(), o.changeStatus()));
+                        o.sizeBytes(), o.directMetadataHash(), o.scanStatus(), o.changeStatus(), o.protectedBytes(),
+                        o.containsGuarded(), o.volumeId()));
     }
 
     /**

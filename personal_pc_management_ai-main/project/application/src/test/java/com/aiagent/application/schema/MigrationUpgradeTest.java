@@ -50,12 +50,20 @@ class MigrationUpgradeTest extends SchemaTestSupport {
         jdbc.update("DELETE FROM temp_evidence WHERE id = 50");
         var before = snapshot();
 
-        assertThat(flyway().migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(flyway().migrate().migrationsExecuted).isEqualTo(4);
 
         var after = snapshot();
         after.get("analysis_request").forEach(row -> {
             assertThat(row.remove("cancel_requested_at")).isNull();
             assertThat(row.remove("end_type")).isNull();
+            assertThat(row.remove("collection_status")).as("탐색을 마쳤는지 알 수 없음").isEqualTo("NOT_STARTED");
+        });
+        for (String table : List.of("target", "temp_target_metadata")) {
+            after.get(table).forEach(row -> assertThat(row.remove("volume_id")).as("장치를 알 수 없음").isNull());
+        }
+        after.get("temp_target_metadata").forEach(row -> {
+            assertThat(row.remove("protected_bytes")).isEqualTo(0);
+            assertThat(row.remove("contains_guarded")).isEqualTo(0);
         });
         after.get("temp_evidence").forEach(row -> {
             assertThat(row.remove("validity_status")).isEqualTo("VALID");

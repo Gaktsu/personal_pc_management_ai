@@ -35,7 +35,7 @@ class PcCleanupApplicationTest {
     @Test
     void 앱을_시작하면_DB를_만들고_마이그레이션한다() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = 1", Integer.class))
-                .isEqualTo(3);
+                .isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM target", Integer.class)).isZero();
     }
 

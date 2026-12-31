@@ -8,8 +8,11 @@ import com.aiagent.application.repository.FinalizationQueryRepository;
 import com.aiagent.application.repository.RequestCleanupRepository;
 import com.aiagent.application.repository.RequestControlRepository;
 import com.aiagent.application.repository.RequestSnapshot;
+import com.aiagent.core.model.CollectionStatus;
 import com.aiagent.core.model.EndType;
+import com.aiagent.core.model.RequestStatus;
 import com.aiagent.core.repository.RequestAccessException;
+import com.aiagent.core.repository.RequestRepository;
 import com.aiagent.core.repository.TargetRepository;
 
 import org.slf4j.Logger;
@@ -36,16 +39,18 @@ public class FinalizationService {
 
     private final TransactionTemplate transaction;
     private final RequestControlRepository control;
+    private final RequestRepository requests;
     private final FinalizationQueryRepository query;
     private final TargetRepository targets;
     private final FinalizationApplier applier;
     private final RequestCleanupRepository cleanup;
 
     public FinalizationService(TransactionTemplate transaction, RequestControlRepository control,
-            FinalizationQueryRepository query, TargetRepository targets, FinalizationApplier applier,
-            RequestCleanupRepository cleanup) {
+            RequestRepository requests, FinalizationQueryRepository query, TargetRepository targets,
+            FinalizationApplier applier, RequestCleanupRepository cleanup) {
         this.transaction = transaction;
         this.control = control;
+        this.requests = requests;
         this.query = query;
         this.targets = targets;
         this.applier = applier;
@@ -55,6 +60,7 @@ public class FinalizationService {
     /**
      * 분석을 끝내고 검증된 결과를 확정한다. 정상 완료인지 일부 완료인지는 저장된 상태로 판단한다.
      * 이미 취소 요청된 요청이면 확정하지 않고 사용자 중단으로 처리한다.
+     * 초기 탐색을 실행하지 않았거나 끝까지 마치지 못한 요청이면 확정하지 않고 {@link #fail}로 처리한다.
      *
      * @param requestId 분석 요청 ID
      * @param input     DB만으로 알 수 없는 확인 결과. 없으면 {@link FinalizationInput#NONE}
@@ -64,9 +70,14 @@ public class FinalizationService {
     public RequestResultView complete(long requestId, FinalizationInput input) {
         requireNoTransaction();
         Instant endedAt = Instant.now();
+        CollectionStatus[] collection = new CollectionStatus[1];
         FinalizationPlan plan = transaction.execute(status -> {
             RequestSnapshot snapshot = lockAndLoad(requestId);
+            collection[0] = snapshot.request().collectionStatus();
             if (snapshot.request().cancelRequestedAt() != null) {
+                return null;
+            }
+            if (collection[0] != CollectionStatus.COMPLETED && snapshot.request().status() != RequestStatus.ENDED) {
                 return null;
             }
             if (!control.end(requestId, EndType.COMPLETE)) {
@@ -75,7 +86,9 @@ public class FinalizationService {
             return plan(snapshot, input, endedAt);
         });
         if (plan == null) {
-            return cancel(requestId);
+            return requests.isCancelRequested(requestId) ? cancel(requestId)
+                    : fail(requestId, collection[0] == CollectionStatus.NOT_STARTED ? "초기 탐색을 실행하지 않았습니다."
+                            : "초기 탐색이 끝나지 않았거나 오류로 중단되었습니다.");
         }
         try {
             transaction.executeWithoutResult(status -> {

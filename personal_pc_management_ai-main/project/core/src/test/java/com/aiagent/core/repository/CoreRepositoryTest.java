@@ -70,7 +70,7 @@ class CoreRepositoryTest {
 
         assertThat(child).isGreaterThan(parent);
         assertThat(targets.findInRequest(request, child)).contains(new Target(child, parent, "it's", TargetType.FILE,
-                RegistrationStatus.PROVISIONAL, request, "C:\\it's; DROP TABLE target;--"));
+                RegistrationStatus.PROVISIONAL, request, "C:\\it's; DROP TABLE target;--", null));
         assertThat(targets.findProvisionalByPath(request, "C:\\").orElseThrow().parentId()).isNull();
     }
 
@@ -253,7 +253,7 @@ class CoreRepositoryTest {
     private TargetObservation observation(long target, ProtectionStatus protection, CoverageStatus coverage, Long size) {
         ScanStatus scan = coverage == CoverageStatus.UNEXPECTED_MISSING ? ScanStatus.FAILED : ScanStatus.SUCCESS;
         return new TargetObservation(request, target, null, protection, NOW, coverage, 0, null, null, size, null,
-                scan, ChangeStatus.UNKNOWN);
+                scan, ChangeStatus.UNKNOWN, 0, false, "v");
     }
 
     private TempEvidence evidenceFrom(Long program, Long target, Long relationship) {

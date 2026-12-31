@@ -50,6 +50,8 @@ final class FinalizationPlanner {
 
     /** 탐색이 완전히 끝나 현재 관찰값을 믿을 수 있는 대상 */
     private final Set<Long> observed = new TreeSet<>();
+    /** 관찰한 저장 장치가 확정할 때와 같은지 확인하지 못한 대상. 확정, 삭제, 재사용에 사용할 수 없다. */
+    private final Set<Long> volumeUnverified = new TreeSet<>();
     /** 모순 없이 삭제가 확정된 요청 대상 */
     private final Set<Long> deleted = new TreeSet<>();
     private final Set<Long> retiredRoots = new TreeSet<>();
@@ -118,7 +120,14 @@ final class FinalizationPlanner {
         return view(completion, false, message, calculator());
     }
 
+    /** 확정하지 않고, 분석을 시작하기 전에 기존 판단과 저장 장치만 검토한다. */
+    PreviousJudgementReviewer.Review review() {
+        analyze();
+        return new PreviousJudgementReviewer.Review(Set.copyOf(revalidated), Set.copyOf(volumeUnverified));
+    }
+
     private void analyze() {
+        findVolumeUnverified();
         findObserved();
         findDeleted();
         findPromotable();
@@ -127,10 +136,53 @@ final class FinalizationPlanner {
         checkPreviousResults();
         checkGrouping();
         findMembersToReview();
+        reviewAffectedGroups();
         collectUsedEvidence();
     }
 
     // ---- 관찰, 삭제, 승격 --------------------------------------------------------------------------------
+
+    /**
+     * 다른 저장 장치의 정보로 확정 데이터를 바꾸지 않도록 장치를 비교한다. 확정 대상에 저장된 식별값이 없으면 같은 장치라고 볼
+     * 근거가 없으므로 확인하지 못한 것으로 본다. 새 대상은 가장 가까운 확정 상위 대상이 다른 장치의 것이면 확정하지 않는다.
+     */
+    private void findVolumeUnverified() {
+        Map<String, String> confirmedVolumes = new HashMap<>();
+        s.targets().values().stream()
+                .filter(t -> t.registrationStatus() == RegistrationStatus.CONFIRMED && !isReportedDeleted(t.id()))
+                .forEach(t -> confirmedVolumes.put(t.absolutePath(), t.volumeId()));
+        for (TargetObservation o : s.observations().values()) {
+            Target target = s.targets().get(o.targetId());
+            boolean verified = o.volumeId() != null;
+            if (verified && target.registrationStatus() == RegistrationStatus.CONFIRMED) {
+                verified = o.volumeId().equals(target.volumeId());
+            } else if (verified) {
+                String nearest = nearestVolume(Paths.parent(target.absolutePath()), confirmedVolumes);
+                verified = nearest == null || nearest.equals(o.volumeId());
+            }
+            if (!verified) {
+                volumeUnverified.add(o.targetId());
+            }
+        }
+    }
+
+    /** 식별값이 있는 가장 가까운 확정 상위 대상의 장치를 찾는다. 지나온 경로의 결과를 저장해 같은 조회를 반복하지 않는다. */
+    private String nearestVolume(String path, Map<String, String> volumes) {
+        List<String> passed = new ArrayList<>();
+        String found = null;
+        for (String current = path; current != null && found == null; current = Paths.parent(current)) {
+            if (!volumes.containsKey(current)) {
+                volumes.put(current, targetRepository.findConfirmedByPath(current)
+                        .filter(t -> !isReportedDeleted(t.id())).map(Target::volumeId).orElse(null));
+            }
+            found = volumes.get(current);
+            passed.add(current);
+        }
+        for (String current : passed) {
+            volumes.put(current, found);
+        }
+        return found;
+    }
 
     private void findObserved() {
         Set<String> affectedAncestors = new HashSet<>();
@@ -143,10 +195,16 @@ final class FinalizationPlanner {
         for (TargetObservation o : s.observations().values()) {
             String path = s.targets().get(o.targetId()).absolutePath();
             if (o.scanStatus() == ScanStatus.SUCCESS && o.changeStatus() != ChangeStatus.DELETED_CONFIRMED
-                    && o.collectedAt() != null && !affectedAncestors.contains(path)) {
+                    && o.collectedAt() != null && !affectedAncestors.contains(path)
+                    && !volumeUnverified.contains(o.targetId()) && hasUsableFingerprint(o)) {
                 observed.add(o.targetId());
             }
         }
+    }
+
+    /** 조회하지 못한 보호 대상은 원래 지문이 없다. 그 외에는 지문이 없으면 변경 여부를 알 수 없으므로 기존 정보를 유지한다. */
+    private static boolean hasUsableFingerprint(TargetObservation o) {
+        return o.metadataHash() != null || o.protectionStatus() == ProtectionStatus.PROTECTED;
     }
 
     private void findDeleted() {
@@ -161,7 +219,7 @@ final class FinalizationPlanner {
             Target target = s.targets().get(o.targetId());
             // 삭제되었다는 폴더 안에서 존재가 확인된 대상이 있으면 관찰이 서로 모순되므로 기존 정보를 유지한다.
             // 파일이 폴더로 교체된 경우에는 새 폴더의 하위 대상이므로 모순이 아니다.
-            if (!isReportedDeleted(target.id())
+            if (!isReportedDeleted(target.id()) || volumeUnverified.contains(target.id())
                     || target.type() == TargetType.DIRECTORY && existingFolders.contains(target.absolutePath())) {
                 continue;
             }
@@ -423,8 +481,7 @@ final class FinalizationPlanner {
         if (r.purpose().isBlank() || r.confirmedFacts().isBlank() || r.analysisScope().isBlank()) {
             return ExclusionReason.INVALID_CONTENT;
         }
-        if (o.protectionStatus() == ProtectionStatus.PROTECTED
-                || o.protectionStatus() == ProtectionStatus.UNKNOWN && isReclaimable(r.decisionStatus())) {
+        if (o.protectionStatus() == ProtectionStatus.PROTECTED || isForbiddenCandidate(o, r.decisionStatus())) {
             return ExclusionReason.PROTECTION_POLICY;
         }
         if (!matches(o, r.analyzedMetadataHash(), r.analyzedDirectHash(), r.analyzedCoverageHash())) {
@@ -435,6 +492,11 @@ final class FinalizationPlanner {
         }
         return r.decisionStatus() == DecisionStatus.ON_HOLD && hasUnconfirmedPreviousEvidence(id)
                 ? ExclusionReason.PREVIOUS_KEPT : null;
+    }
+
+    /** 보호 여부를 모르는 대상과, 하위에 보호 대상이나 보호 여부를 모르는 항목이 있는 폴더는 정리 후보로 확정할 수 없다. */
+    private static boolean isForbiddenCandidate(TargetObservation o, DecisionStatus decision) {
+        return isReclaimable(decision) && (o.protectionStatus() != ProtectionStatus.GENERAL || o.containsGuarded());
     }
 
     private static boolean isReclaimable(DecisionStatus decision) {
@@ -463,7 +525,8 @@ final class FinalizationPlanner {
             if (!observed.contains(id) || resultValidity.containsKey(id)) {
                 continue;
             }
-            if (isAnalysisFailed(id) || !isUnchangedSinceReview(previous)) {
+            if (isAnalysisFailed(id) || !isUnchangedSinceReview(previous)
+                    || isForbiddenCandidate(s.observations().get(id), previous.decisionStatus())) {
                 resultValidity.put(id, ResultValidity.NEEDS_REVIEW);
             } else if (previous.validityStatus() == ResultValidity.NEEDS_REVIEW) {
                 continue;
@@ -577,6 +640,31 @@ final class FinalizationPlanner {
         reviewMembers.removeAll(removedMembers);
     }
 
+    /**
+     * 근거나 구성이 바뀐 그룹의 기존 판단을 재검토 대상으로 표시한다. 이번 요청에서 새로 확정한 판단은 제외한다.
+     *
+     * <p>이번 요청의 범위 밖에 있는 구성원도 표시하므로, 나중에 그 구성원을 포함하는 요청에서 다시 분석된다.
+     * 공용 구성원의 다른 그룹으로는 확장하지 않는다 (Q18).
+     */
+    private void reviewAffectedGroups() {
+        Set<ProgramMember> affected = new LinkedHashSet<>(
+                query.findMembersByTarget(query.findResultTargetIdsByEvidence(changedEvidence)));
+        affected.addAll(query.findMembersByEvidence(changedEvidence));
+        affected.addAll(removedMembers);
+        members.keySet().stream().filter(m -> !isPreviousMember(m)).forEach(affected::add);
+        // 이전 요청에서 재검토 필요로 표시한 그룹은 이번에 다시 확정한 구성원을 빼고도 남아 있으면 계속 재검토 대상이다.
+        Set<Long> related = s.previousMembers().stream().map(ProgramTarget::programId).collect(Collectors.toSet());
+        query.findMembersNeedingReview(related).stream().filter(m -> !members.containsKey(m)).forEach(affected::add);
+
+        Set<Long> programs = affected.stream().map(ProgramMember::programId).collect(Collectors.toSet());
+        for (long id : query.findJudgedMembers(programs)) {
+            if (!confirmedResults.contains(id) && !retired.contains(id)) {
+                resultValidity.put(id, ResultValidity.NEEDS_REVIEW);
+                revalidated.remove(id);
+            }
+        }
+    }
+
     // ---- 반영 내용 -------------------------------------------------------------------------------------
 
     /** 실제로 확정할 판단과 그룹이 사용하는 근거와 관계만 모은다 (Q23). */
@@ -648,11 +736,17 @@ final class FinalizationPlanner {
     }
 
     private List<TargetMetadata> targetMetadata() {
-        return observed.stream().filter(this::isUsable).map(s.observations()::get)
+        return observed.stream().filter(this::isUsable).map(s.observations()::get).filter(o -> !losesFingerprint(o))
                 .map(o -> new TargetMetadata(o.targetId(), o.modifiedAt(), o.protectionStatus(), o.collectedAt(),
                         o.excludedProtectedCount(), o.coverageHash(), o.metadataHash(), o.sizeBytes(),
                         o.directMetadataHash(), o.coverageStatus()))
                 .toList();
+    }
+
+    /** 이전에는 끝까지 조회했지만 이번에는 조회하지 못한 보호 대상이면 확정된 지문을 유지한다. */
+    private boolean losesFingerprint(TargetObservation o) {
+        TargetMetadata before = s.metadata().get(o.targetId());
+        return o.metadataHash() == null && before != null && before.metadataHash() != null;
     }
 
     private List<ProgramMetadata> programMetadata(Set<Long> promotedPrograms) {

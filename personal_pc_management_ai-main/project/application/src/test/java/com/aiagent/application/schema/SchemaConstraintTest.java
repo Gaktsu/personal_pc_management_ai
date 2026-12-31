@@ -65,8 +65,8 @@ class SchemaConstraintTest extends SchemaTestSupport {
             ck_program_owner_request | UPDATE program SET created_request_id = 1 WHERE id = 1
             CHECK constraint failed | UPDATE program SET registration_status = 'RETIRING' WHERE id = 1
             # 경로 부분 UNIQUE
-            UNIQUE constraint failed: target.absolute_path | INSERT INTO target VALUES (99, NULL, 'x', 'FILE', 'CONFIRMED', NULL, 'C:\\cache')
-            UNIQUE constraint failed: target.created_request_id, target.absolute_path | INSERT INTO target VALUES (99, NULL, 'x', 'FILE', 'PROVISIONAL', 1, 'C:\\old')
+            UNIQUE constraint failed: target.absolute_path | INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (99, NULL, 'x', 'FILE', 'CONFIRMED', NULL, 'C:\\cache')
+            UNIQUE constraint failed: target.created_request_id, target.absolute_path | INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (99, NULL, 'x', 'FILE', 'PROVISIONAL', 1, 'C:\\old')
             # UNIQUE
             UNIQUE constraint failed: analysis_result.target_id | UPDATE analysis_result SET target_id = 2
             UNIQUE constraint failed: relationship.relationship_key | INSERT INTO relationship SELECT 99, relationship_key, relationship_type, reasoning, validity_status FROM relationship
@@ -161,7 +161,7 @@ class SchemaConstraintTest extends SchemaTestSupport {
     @Test
     void 설계상_허용된_중복은_저장할_수_있다() {
         // 확정 경로와 임시 경로의 공존은 fixture의 target 3/10이, 복수 역할은 fixture의 역할 행이 이미 보여 준다.
-        jdbc.update("INSERT INTO target VALUES (30, NULL, 'old', 'FILE', 'PROVISIONAL', 2, 'C:\\old')");
+        jdbc.update("INSERT INTO target (id, parent_id, name, type, registration_status, created_request_id, absolute_path) VALUES (30, NULL, 'old', 'FILE', 'PROVISIONAL', 2, 'C:\\old')");
         jdbc.update("UPDATE target SET registration_status = 'RETIRING' WHERE id = 3");
         jdbc.update("UPDATE target SET registration_status = 'CONFIRMED', created_request_id = NULL WHERE id = 10");
         jdbc.update("INSERT INTO temp_group VALUES (99, 1, 1, 'r', 1, 'VALID', 'next-revision', 2)");

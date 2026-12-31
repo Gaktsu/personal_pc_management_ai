@@ -99,12 +99,14 @@ public class AnalysisBatchRepository {
      *
      * @param requestId 분석 요청 ID
      * @param batchId 묶음 ID
-     * @return 대상 ID 목록
+     * @return 대상 ID 목록. 보호 대상을 뺀 용량이 큰 순서이며 용량을 모르는 대상은 마지막에 둔다
      */
     public List<Long> findTargetIds(long requestId, long batchId) {
-        // 묶음에 배정된 대상 ID를 가져온다.
+        // 묶음에 배정된 대상(bt)에 관찰값(m)을 붙여 용량이 큰 순서로 가져온다. LEFT JOIN이므로 관찰값이 없는 대상도 나온다.
         return jdbc.queryForList("""
-                SELECT target_id FROM analysis_batch_target
-                WHERE request_id = ? AND batch_id = ? ORDER BY target_id""", Long.class, requestId, batchId);
+                SELECT bt.target_id FROM analysis_batch_target bt
+                LEFT JOIN temp_target_metadata m ON m.request_id = bt.request_id AND m.target_id = bt.target_id
+                WHERE bt.request_id = ? AND bt.batch_id = ?
+                ORDER BY m.size_bytes - m.protected_bytes DESC NULLS LAST, bt.target_id""", Long.class, requestId, batchId);
     }
 }

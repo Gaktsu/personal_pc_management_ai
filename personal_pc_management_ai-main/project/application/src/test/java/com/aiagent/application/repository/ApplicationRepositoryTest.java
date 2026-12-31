@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.aiagent.core.model.CollectionStatus;
 import com.aiagent.core.model.*;
 import com.aiagent.core.repository.ConfirmedDataRepository;
 import com.aiagent.core.repository.RequestRepository;
@@ -73,7 +74,7 @@ class ApplicationRepositoryTest {
 
         assertThat(next).isGreaterThan(request);
         assertThat(requests.findById(next)).contains(new AnalysisRequest(next, "D:\\", 1024, RequestStatus.COLLECTING,
-                T1, "{\"limit\":1}", 0, 0, null, null));
+                T1, "{\"limit\":1}", 0, 0, null, null, CollectionStatus.NOT_STARTED));
         assertThat(requests.findById(999_999)).isEmpty();
     }
 

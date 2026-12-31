@@ -1,0 +1,19 @@
+# API Key 등 비밀 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# 개인 설정
+.claude/settings.local.json
+
+# 로컬 DB와 로그
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log

@@ -25,6 +25,7 @@ class StatusCodeConsistencyTest {
     private static final Map<String, Class<? extends Enum<?>>> ENUMS = Map.ofEntries(
             Map.entry("analysis_batch.stage", BatchStage.class),
             Map.entry("analysis_batch.status", BatchStatus.class),
+            Map.entry("analysis_request.collection_status", CollectionStatus.class),
             Map.entry("analysis_request.end_type", EndType.class),
             Map.entry("analysis_request.status", RequestStatus.class),
             Map.entry("analysis_result.decision_status", DecisionStatus.class),

@@ -15,7 +15,8 @@ public final class TestData {
 
     public long request() {
         return id("INSERT INTO analysis_request (root_path, min_size_bytes, status, started_at, settings,"
-                + " grouping_revision, regroup_count) VALUES ('C:\\', 0, 'ANALYZING', '2026-12-30T00:00:00Z', '{}', 0, 0)");
+                + " grouping_revision, regroup_count, collection_status)"
+                + " VALUES ('C:\\', 0, 'ANALYZING', '2026-12-30T00:00:00Z', '{}', 0, 0, 'COMPLETED')");
     }
 
     public long confirmedTarget() {

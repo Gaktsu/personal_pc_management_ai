@@ -44,6 +44,21 @@ public class IdentifierRepository {
     }
 
     /**
+     * 새로 승격한 대상에 이번 요청에서 확인한 저장 장치의 식별값을 기록한다. 기존 확정 대상에는 사용하지 않는다.
+     * 식별값이 없는 기존 대상이 같은 장치의 것이라고 볼 근거가 없기 때문이다.
+     *
+     * @param requestId 대상을 관찰한 요청 ID
+     * @param targetId 승격한 대상 ID
+     */
+    public void saveVolume(long requestId, long targetId) {
+        // 이 요청의 관찰값에 있는 장치 식별값을 대상에 복사한다. 관찰값이 없으면 NULL이 된다.
+        jdbc.update("""
+                UPDATE target SET volume_id = (SELECT m.volume_id FROM temp_target_metadata m
+                    WHERE m.request_id = ?1 AND m.target_id = ?2)
+                WHERE id = ?2 AND registration_status = 'CONFIRMED'""", requestId, targetId);
+    }
+
+    /**
      * 부모가 비어 있는 확정 대상에 새로 확인된 확정 부모를 연결한다.
      *
      * @param targetId 부모를 연결할 대상 ID

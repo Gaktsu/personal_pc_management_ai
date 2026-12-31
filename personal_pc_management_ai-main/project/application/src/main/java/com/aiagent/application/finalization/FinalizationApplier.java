@@ -87,8 +87,10 @@ class FinalizationApplier {
     private void promote(FinalizationPlan plan) {
         plan.promotedProgramIds().forEach(id ->
                 require(identifiers.promoteProgram(plan.requestId(), id), "승격할 프로그램", id));
-        plan.promotedTargetIds().forEach(id ->
-                require(identifiers.promoteTarget(plan.requestId(), id), "승격할 대상", id));
+        plan.promotedTargetIds().forEach(id -> {
+            require(identifiers.promoteTarget(plan.requestId(), id), "승격할 대상", id);
+            identifiers.saveVolume(plan.requestId(), id);
+        });
         plan.parentLinks().forEach((id, parentId) ->
                 require(identifiers.linkParent(id, parentId), "부모를 연결할 대상", id));
     }
