@@ -12,6 +12,7 @@ import com.aiagent.core.model.CoverageStatus;
 import com.aiagent.core.model.EvidenceType;
 import com.aiagent.core.model.EvidenceValidity;
 import com.aiagent.core.model.InstallationStatus;
+import com.aiagent.core.model.ProgramChangeStatus;
 import com.aiagent.core.model.ProgramObservation;
 import com.aiagent.core.model.ProtectionStatus;
 import com.aiagent.core.model.RegistrationStatus;
@@ -102,7 +103,7 @@ class CoreRepositoryTest {
         assertThat(programs.findVisible(request, foreign)).isEmpty();
         assertThat(programs.findVisibleByName(request, "p")).extracting("id").containsExactly(own, common);
         assertThatThrownBy(() -> observations.saveProgram(new ProgramObservation(request, foreign, null, null,
-                InstallationStatus.UNKNOWN, null))).isInstanceOf(RequestAccessException.class);
+                InstallationStatus.UNKNOWN, null, null, ProgramChangeStatus.UNKNOWN))).isInstanceOf(RequestAccessException.class);
         assertThatThrownBy(() -> evidence.insert(evidenceFrom(foreign, null, null)))
                 .isInstanceOf(RequestAccessException.class);
     }
@@ -183,8 +184,9 @@ class CoreRepositoryTest {
 
         long program = programs.insertProvisional(request, "p");
         ProgramObservation installed = new ProgramObservation(request, program, null, "C:\\App",
-                InstallationStatus.INSTALLED, NOW);
-        observations.saveProgram(new ProgramObservation(request, program, "1", null, InstallationStatus.UNKNOWN, null));
+                InstallationStatus.INSTALLED, NOW, "HKLM_64\\APP", ProgramChangeStatus.NEW_OBSERVATION);
+        observations.saveProgram(new ProgramObservation(request, program, "1", null, InstallationStatus.UNKNOWN, null, null,
+                ProgramChangeStatus.UNKNOWN));
         observations.saveProgram(installed);
         assertThat(observations.findProgram(request, program)).contains(installed);
         assertThat(observations.findProgram(otherRequest, program)).isEmpty();

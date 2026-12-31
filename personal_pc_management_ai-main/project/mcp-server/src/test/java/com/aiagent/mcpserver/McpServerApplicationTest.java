@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import com.aiagent.core.program.InstalledProgramRecorder;
+import com.aiagent.core.program.InstalledProgramScanner;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +30,12 @@ class McpServerApplicationTest {
 
     @Autowired
     AbstractPlatformTransactionManager transactionManager;
+
+    @Autowired
+    InstalledProgramScanner programScanner;
+
+    @Autowired
+    InstalledProgramRecorder programRecorder;
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {

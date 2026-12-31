@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,6 +32,7 @@ import com.aiagent.application.finalization.RequestResultView.TargetView;
 import com.aiagent.application.repository.FinalizationQueryRepository;
 import com.aiagent.application.repository.ProgramMember;
 import com.aiagent.application.repository.RequestSnapshot;
+import com.aiagent.core.evidence.SourceValidity;
 import com.aiagent.core.model.*;
 import com.aiagent.core.repository.TargetRepository;
 
@@ -153,10 +155,8 @@ final class FinalizationPlanner {
                 .forEach(t -> confirmedVolumes.put(t.absolutePath(), t.volumeId()));
         for (TargetObservation o : s.observations().values()) {
             Target target = s.targets().get(o.targetId());
-            boolean verified = o.volumeId() != null;
-            if (verified && target.registrationStatus() == RegistrationStatus.CONFIRMED) {
-                verified = o.volumeId().equals(target.volumeId());
-            } else if (verified) {
+            boolean verified = SourceValidity.isSameVolume(target, o);
+            if (verified && target.registrationStatus() != RegistrationStatus.CONFIRMED) {
                 String nearest = nearestVolume(Paths.parent(target.absolutePath()), confirmedVolumes);
                 verified = nearest == null || nearest.equals(o.volumeId());
             }
@@ -194,18 +194,13 @@ final class FinalizationPlanner {
         });
         for (TargetObservation o : s.observations().values()) {
             String path = s.targets().get(o.targetId()).absolutePath();
-            if (o.scanStatus() == ScanStatus.SUCCESS && o.changeStatus() != ChangeStatus.DELETED_CONFIRMED
-                    && o.collectedAt() != null && !affectedAncestors.contains(path)
-                    && !volumeUnverified.contains(o.targetId()) && hasUsableFingerprint(o)) {
+            if (SourceValidity.isComplete(o) && !affectedAncestors.contains(path)
+                    && !volumeUnverified.contains(o.targetId())) {
                 observed.add(o.targetId());
             }
         }
     }
 
-    /** 조회하지 못한 보호 대상은 원래 지문이 없다. 그 외에는 지문이 없으면 변경 여부를 알 수 없으므로 기존 정보를 유지한다. */
-    private static boolean hasUsableFingerprint(TargetObservation o) {
-        return o.metadataHash() != null || o.protectionStatus() == ProtectionStatus.PROTECTED;
-    }
 
     private void findDeleted() {
         Set<String> existingFolders = new HashSet<>();
@@ -280,10 +275,8 @@ final class FinalizationPlanner {
             if (before == null) {
                 continue;
             }
-            boolean sameNearby = Objects.equals(before.directMetadataHash(), now.directMetadataHash())
-                    && Objects.equals(before.coverageHash(), now.coverageHash());
-            boolean sameTree = Objects.equals(before.metadataHash(), now.metadataHash())
-                    && now.changeStatus() != ChangeStatus.CHANGED;
+            boolean sameNearby = SourceValidity.isSameNearby(before, now);
+            boolean sameTree = SourceValidity.isSameTree(before, now);
             if (sameNearby && !sameTree && input.unaffectedTargetIds().contains(id)) {
                 onlyDeepChanged.add(id);
             } else if (!sameNearby || !sameTree) {
@@ -330,17 +323,37 @@ final class FinalizationPlanner {
         }
     }
 
+    /** 설치 정보가 바뀌었거나 제거되었을 수 있는 프로그램. 조회하지 못한 프로그램은 바뀐 것으로 보지 않는다. */
     private Set<Long> changedPrograms() {
-        return s.programObservations().stream().filter(FinalizationPlanner::isKnown)
-                .filter(o -> query.findProgramMetadata(o.programId()).filter(m -> !Objects.equals(m.version(), o.version())
-                        || !Objects.equals(m.installLocation(), o.installLocation())
-                        || m.installationStatus() != o.installationStatus()).isPresent())
+        return s.programObservations().stream()
+                .filter(o -> SourceValidity.isChanged(query.findProgramMetadata(o.programId()).orElse(null), o))
                 .map(ProgramObservation::programId).collect(Collectors.toCollection(TreeSet::new));
     }
 
-    private static boolean isKnown(ProgramObservation o) {
-        return o.installationStatus() != InstallationStatus.UNKNOWN && o.collectedAt() != null;
+
+    /**
+     * 새로 발견했거나 바뀐 프로그램의 설치 위치. 이전 판단이 그 프로그램을 근거로 삼지 않았어도 위치가 겹치면 다시 확인해야 한다.
+     * 제거 가능성은 다음 요청에서도 반복해서 관찰되므로 여기에 넣지 않고, 근거로 연결된 판단만 재검토한다.
+     */
+    private Set<String> changedInstallLocations() {
+        Set<String> locations = new HashSet<>();
+        for (ProgramObservation o : s.programObservations()) {
+            if (o.changeStatus() == ProgramChangeStatus.NEW_OBSERVATION || o.changeStatus() == ProgramChangeStatus.CHANGED) {
+                locations.add(o.installLocation());
+                query.findProgramMetadata(o.programId()).map(ProgramMetadata::installLocation).ifPresent(locations::add);
+            }
+        }
+        locations.remove(null);
+        return locations.stream().map(location -> location.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
     }
+
+    /** 레지스트리에 적힌 위치는 실제 경로와 대소문자가 다를 수 있으므로 구분하지 않고 비교한다. */
+    private boolean overlaps(long targetId, Set<String> locations) {
+        String path = s.targets().get(targetId).absolutePath().toLowerCase(Locale.ROOT);
+        return locations.stream().anyMatch(location -> path.equals(location) || Paths.isUnder(path, location)
+                || Paths.isUnder(location, path));
+    }
+
 
     /** 근거가 있고 모두 확정할 수 있는지 확인한다. */
     private boolean isSupported(Collection<EvidenceRef> refs) {
@@ -352,7 +365,7 @@ final class FinalizationPlanner {
     private boolean isConfirmable(TempEvidence e) {
         return e.validityStatus() == EvidenceValidity.VALID
                 && (e.sourceTargetId() == null || isUsable(e.sourceTargetId())
-                        && matches(s.observations().get(e.sourceTargetId()), e.sourceMetadataHash(), e.sourceDirectHash(),
+                        && SourceValidity.matches(s.observations().get(e.sourceTargetId()), e.sourceMetadataHash(), e.sourceDirectHash(),
                                 e.sourceCoverageHash()))
                 && (e.sourceProgramId() == null || isObservedProgram(e.sourceProgramId()))
                 && (e.sourceRelationshipId() == null || isVerifiedRelationship(e.sourceRelationshipId()))
@@ -387,7 +400,7 @@ final class FinalizationPlanner {
     }
 
     private boolean isObservedProgram(long programId) {
-        return s.programObservations().stream().anyMatch(o -> o.programId() == programId && isKnown(o));
+        return s.programObservations().stream().anyMatch(o -> o.programId() == programId && SourceValidity.isObserved(o));
     }
 
     private boolean isKnownTarget(long targetId) {
@@ -484,7 +497,7 @@ final class FinalizationPlanner {
         if (o.protectionStatus() == ProtectionStatus.PROTECTED || isForbiddenCandidate(o, r.decisionStatus())) {
             return ExclusionReason.PROTECTION_POLICY;
         }
-        if (!matches(o, r.analyzedMetadataHash(), r.analyzedDirectHash(), r.analyzedCoverageHash())) {
+        if (!SourceValidity.matches(o, r.analyzedMetadataHash(), r.analyzedDirectHash(), r.analyzedCoverageHash())) {
             return ExclusionReason.FINGERPRINT_MISMATCH;
         }
         if (!isSupported(s.resultEvidence().get(r.id()))) {
@@ -503,10 +516,6 @@ final class FinalizationPlanner {
         return decision == DecisionStatus.CANDIDATE || decision == DecisionStatus.PROGRAM_REMOVAL_ONLY;
     }
 
-    private static boolean matches(TargetObservation o, String metadataHash, String directHash, String coverageHash) {
-        return o.metadataHash() != null && o.metadataHash().equals(metadataHash)
-                && Objects.equals(o.directMetadataHash(), directHash) && Objects.equals(o.coverageHash(), coverageHash);
-    }
 
     /** 변경이 확인된 것이 아니라 이번 범위에서 다시 확인하지 못한 근거가 기존 판단에 있는지 확인한다. */
     private boolean hasUnconfirmedPreviousEvidence(long targetId) {
@@ -519,13 +528,14 @@ final class FinalizationPlanner {
     private void checkPreviousResults() {
         query.findResultTargetIdsByEvidence(changedEvidence)
                 .forEach(id -> resultValidity.put(id, ResultValidity.NEEDS_REVIEW));
+        Set<String> installLocations = changedInstallLocations();
         for (AnalysisResult previous : s.previousResults().values()) {
             long id = previous.targetId();
             // 탐색 실패나 미탐색 대상은 관찰값과 판단을 모두 유지한다.
             if (!observed.contains(id) || resultValidity.containsKey(id)) {
                 continue;
             }
-            if (isAnalysisFailed(id) || !isUnchangedSinceReview(previous)
+            if (isAnalysisFailed(id) || !isUnchangedSinceReview(previous) || overlaps(id, installLocations)
                     || isForbiddenCandidate(s.observations().get(id), previous.decisionStatus())) {
                 resultValidity.put(id, ResultValidity.NEEDS_REVIEW);
             } else if (previous.validityStatus() == ResultValidity.NEEDS_REVIEW) {
@@ -555,7 +565,7 @@ final class FinalizationPlanner {
         TargetObservation o = s.observations().get(r.targetId());
         String metadataHash = input.unaffectedTargetIds().contains(r.targetId())
                 ? o.metadataHash() : r.lastValidatedMetadataHash();
-        return matches(o, metadataHash, r.lastValidatedDirectHash(), r.lastValidatedCoverageHash());
+        return SourceValidity.matches(o, metadataHash, r.lastValidatedDirectHash(), r.lastValidatedCoverageHash());
     }
 
     // ---- 그룹 ----------------------------------------------------------------------------------------
@@ -728,7 +738,7 @@ final class FinalizationPlanner {
         members.keySet().forEach(m -> needed.add(m.programId()));
         usedEvidence.values().stream().map(TempEvidence::sourceProgramId).filter(Objects::nonNull).forEach(needed::add);
         s.programObservations().stream()
-                .filter(o -> isKnown(o) && o.installationStatus() == InstallationStatus.INSTALLED)
+                .filter(o -> SourceValidity.isObserved(o) && o.installationStatus() == InstallationStatus.INSTALLED)
                 .forEach(o -> needed.add(o.programId()));
         needed.removeIf(id -> !s.programs().containsKey(id)
                 || s.programs().get(id).registrationStatus() != RegistrationStatus.PROVISIONAL);
@@ -750,11 +760,11 @@ final class FinalizationPlanner {
     }
 
     private List<ProgramMetadata> programMetadata(Set<Long> promotedPrograms) {
-        return s.programObservations().stream().filter(FinalizationPlanner::isKnown)
+        return s.programObservations().stream().filter(SourceValidity::isObserved)
                 .filter(o -> promotedPrograms.contains(o.programId())
                         || s.programs().get(o.programId()).registrationStatus() == RegistrationStatus.CONFIRMED)
                 .map(o -> new ProgramMetadata(o.programId(), o.version(), o.installLocation(), o.installationStatus(),
-                        o.collectedAt()))
+                        o.collectedAt(), o.registrations()))
                 .toList();
     }
 

@@ -27,7 +27,7 @@ class MigrationUpgradeTest extends SchemaTestSupport {
         jdbc = new JdbcTemplate(dataSource);
         transaction.setTransactionManager(new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource));
         Flyway.configure().dataSource(dataSource).target("1").load().migrate();
-        loadFixture();
+        loadFixture("fixture.sql");
     }
 
     @Test
@@ -50,7 +50,7 @@ class MigrationUpgradeTest extends SchemaTestSupport {
         jdbc.update("DELETE FROM temp_evidence WHERE id = 50");
         var before = snapshot();
 
-        assertThat(flyway().migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(flyway().migrate().migrationsExecuted).isEqualTo(6);
 
         var after = snapshot();
         after.get("analysis_request").forEach(row -> {
@@ -71,7 +71,14 @@ class MigrationUpgradeTest extends SchemaTestSupport {
                 assertThat(row.remove(hash)).isNull();
             }
         });
-        assertThat(after).isEqualTo(before);
+after.get("program_metadata").forEach(row -> assertThat(row.remove("registrations")).as("등록 위치를 알 수 없음").isNull());
+after.get("temp_program_observation").forEach(row -> {
+    assertThat(row.remove("registrations")).isNull();
+    assertThat(row.remove("change_status")).isEqualTo("UNKNOWN");
+});
+assertThat(after.remove("temp_program_source")).isEmpty();
+assertThat(after.remove("external_search_usage")).isEmpty();
+assertThat(after).isEqualTo(before);
         assertThat(jdbc.queryForObject("INSERT INTO temp_evidence (request_id, type, source, content, collected_at)"
                 + " VALUES (1, 'METADATA', 's', 'c', 't') RETURNING id", Long.class)).isEqualTo(51);
         assertThat(jdbc.queryForList("PRAGMA foreign_key_check")).isEmpty();

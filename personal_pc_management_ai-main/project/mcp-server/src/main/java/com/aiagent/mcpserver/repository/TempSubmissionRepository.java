@@ -107,6 +107,9 @@ public class TempSubmissionRepository {
     public long saveRelationship(long requestId, long batchId, String submissionId, String relationshipKey,
             String relationshipType, String reasoning, List<RelationshipMember> members, List<EvidenceRef> evidence) {
         List<Long> replaced = findReplaced(requestId, relationshipKey, relationshipType, reasoning, members, evidence);
+        // 같은 식별 키의 관계 중 아직 대체되지 않은 것이 없으면 처음 발견한 관계이다.
+        boolean added = jdbc.queryForObject("SELECT count(*) FROM temp_relationship WHERE request_id = ?"
+                + " AND relationship_key = ? AND review_status <> 'SUPERSEDED'", Integer.class, requestId, relationshipKey) == 0;
         // 처음이면 추가하고, 현재 세대에 같은 식별 키의 관계가 이미 있으면(ON CONFLICT) 그 행을 수정한다.
         // %s 자리에는 현재 그룹화 세대를 구하는 조회(CURRENT_REVISION)가 들어간다. excluded는 방금 넣으려던 새 값을 뜻한다.
         long relationshipId = jdbc.queryForObject("""
@@ -139,7 +142,37 @@ public class TempSubmissionRepository {
         if (!replaced.isEmpty()) {
             markDependentsForReview(requestId, replaced);
         }
+        if (added || !replaced.isEmpty()) {
+            markRegroupedMembersForReview(requestId, batchId, members);
+        }
         return relationshipId;
+    }
+
+    /**
+     * 재분석에서 관계를 새로 발견하거나 바꾸면, 참여 대상이 속한 그룹은 그 관계를 모른 채 만든 것이므로 재검토로 표시한다.
+     * 그룹화 도중에는 에이전트가 관계를 제출한 뒤 그룹을 제출하므로 표시하지 않는다 (요구사항 8.6).
+     */
+    private void markRegroupedMembersForReview(long requestId, long batchId, List<RelationshipMember> members) {
+        // 재분석 묶음(?2)에서 제출했을 때만, 참여 대상(?3)이 구성원인 유효한 그룹을 재검토로 바꾼다.
+        jdbc.update("""
+                UPDATE temp_group SET review_status = 'NEEDS_REVIEW'
+                WHERE request_id = ?1 AND review_status = 'VALID'
+                AND EXISTS (SELECT 1 FROM analysis_batch b WHERE b.id = ?2 AND b.stage = 'REANALYSIS')
+                AND id IN (SELECT m.temp_group_id FROM temp_group_target m
+                    WHERE m.request_id = ?1 AND m.target_id IN (SELECT value FROM json_each(?3)))""",
+                requestId, batchId, json(members.stream().map(RelationshipMember::targetId).toList()));
+    }
+
+    /**
+     * 새 그룹 때문에 판단이 달라질 수 있는 대상의 임시 결과를 재검토로 표시한다. 다시 분석해 제출하기 전에는 확정되지 않는다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 임시 결과가 있는 대상 ID
+     */
+    public void markResultForReview(long requestId, long targetId) {
+        // 대상의 임시 결과를 재검토로 표시한다.
+        jdbc.update("UPDATE temp_analysis_result SET review_status = 'NEEDS_REVIEW' WHERE request_id = ? AND target_id = ?",
+                requestId, targetId);
     }
 
     /**

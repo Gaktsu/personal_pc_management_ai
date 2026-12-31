@@ -5,6 +5,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
@@ -14,6 +16,9 @@ import com.aiagent.core.model.AnalysisRequest;
 import com.aiagent.core.model.CollectionStatus;
 import com.aiagent.core.model.RequestStatus;
 import com.aiagent.core.model.TargetObservation;
+import com.aiagent.core.program.InstalledProgramRecorder;
+import com.aiagent.core.program.InstalledProgramScan;
+import com.aiagent.core.program.InstalledProgramScanner;
 import com.aiagent.core.repository.RequestAccessException;
 import com.aiagent.core.repository.RequestRepository;
 import com.aiagent.core.scan.FileScanner;
@@ -45,18 +50,23 @@ public class CollectionService {
     private final ScanRecorder recorder;
     private final MissingTargetFinder missingTargets;
     private final ScanRecordRepository records;
+    private final InstalledProgramScanner programScanner;
+    private final InstalledProgramRecorder programRecorder;
     private final Function<Path, ScanPolicy> policies;
 
     @Autowired
     public CollectionService(TransactionTemplate transaction, RequestControlRepository control,
             RequestRepository requests, ScanRecorder recorder, MissingTargetFinder missingTargets,
-            ScanRecordRepository records) {
-        this(transaction, control, requests, recorder, missingTargets, records, SafetyScanPolicy::forStoredRoot);
+            ScanRecordRepository records, InstalledProgramScanner programScanner,
+            InstalledProgramRecorder programRecorder) {
+        this(transaction, control, requests, recorder, missingTargets, records, programScanner, programRecorder,
+                SafetyScanPolicy::forStoredRoot);
     }
 
     /** @param policies 저장된 시작 경로로 탐색 정책을 만든다. 테스트에서 파일 시스템 변화를 끼워 넣을 때 사용한다 */
     CollectionService(TransactionTemplate transaction, RequestControlRepository control, RequestRepository requests,
             ScanRecorder recorder, MissingTargetFinder missingTargets, ScanRecordRepository records,
+            InstalledProgramScanner programScanner, InstalledProgramRecorder programRecorder,
             Function<Path, ScanPolicy> policies) {
         this.transaction = transaction;
         this.control = control;
@@ -64,6 +74,8 @@ public class CollectionService {
         this.recorder = recorder;
         this.missingTargets = missingTargets;
         this.records = records;
+        this.programScanner = programScanner;
+        this.programRecorder = programRecorder;
         this.policies = policies;
     }
 
@@ -114,6 +126,26 @@ public class CollectionService {
             }
             throw e;
         }
+    }
+
+    /**
+     * 설치 프로그램 목록을 조회해 이전 확정 정보와 비교하고 기록한다. 대상을 선별하기 전에 호출해야 하며, 다시 호출하면
+     * 이전 관찰값을 대체한다. 호출하지 않으면 설치 정보를 근거로 하는 기존 판단은 재사용되지 않는다.
+     *
+     * <p>일부나 전체 목록을 읽지 못해도 예외를 던지지 않고, 실패를 기록한 뒤 해당 프로그램을 미확인으로 남긴다.
+     *
+     * @param requestId 분석 요청 ID
+     * @return 출처별 조회 결과와 변경 상태별 프로그램 ID
+     * @throws RequestAccessException 없거나 종료되었거나 이미 선별을 마친 요청인 경우
+     */
+    public ProgramCollectionResult collectPrograms(long requestId) {
+        requireCollecting(requestId);
+        InstalledProgramScan scan = programScanner.scan();
+        AtomicReference<ProgramCollectionResult> result = new AtomicReference<>(
+                new ProgramCollectionResult(true, scan.sources(), Map.of()));
+        write(requestId, () -> result.set(
+                new ProgramCollectionResult(false, scan.sources(), programRecorder.record(requestId, scan))));
+        return result.get();
     }
 
     private CollectionResult collect(AnalysisRequest request) {

@@ -1,0 +1,20 @@
+# 외부 검색어에 항상 사용할 수 있는 일반 용어. 공백으로 구분하며 대소문자는 구분하지 않는다.
+# 사람, 회사, 지역 이름처럼 사용자를 나타낼 수 있는 단어는 넣지 않는다.
+a an and are be by can do does for from how in is it of on or safe safely the to what when where which why with
+about after clean cleanup clear default delete deleted disk explain file files folder folders directory directories
+free large location meaning purpose reason remove removed role size space storage unused usage use used
+app application apps component components config configuration data program programs service services setting settings
+software system tool tools utility windows microsoft bit x64 x86 32 64 10 11 version versions
+appdata common commonfiles local locallow programdata roaming shared temp temporary tmp
+archive archives artifacts backup backups bin build builds cache cached caches crash crashes database download downloads
+dump dumps error history index indexes install installation installed installer log logs metadata package packages
+patch patches profile profiles report reports repository session sessions setup state thumbnail thumbnails uninstall
+uninstaller update updater updates
+browser client cloud driver drivers editor emulator engine extension extensions font fonts framework game games
+graphics launcher library libraries media model models module modules node offline plugin plugins redistributable runtime
+sdk server shader shaders sync texture video virtual vscode web webview
+cacheddata codecache dxcache glcache gpucache gpu blob code indexeddb leveldb serviceworker worker
+cargo conda docker gradle java maven npm nuget pip pnpm python yarn
+가능 게임 공용 공유 기능 기록 다운로드 데이터 데이터베이스 드라이버 디렉토리 라이브러리 로그 모듈 무엇 문제 방법 백업 버전
+보고서 본체 브라우저 삭제 서비스 설명 설정 설치 시스템 안전 앱 업데이트 여부 역할 영향 오류 용도 용량 위치 윈도우 의미 이유
+임시 저장 정리 제거 캐시 컴퓨터 파일 폴더 프로그램 플러그인 확장

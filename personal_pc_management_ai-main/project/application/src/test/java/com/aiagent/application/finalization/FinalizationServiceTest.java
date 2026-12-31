@@ -72,6 +72,21 @@ class FinalizationServiceTest extends FinalizationTestSupport {
     }
 
     @Test
+    void 범위_밖에서_승인한_대상도_확정하고_범위_밖으로_표시한다() {
+        long target = provisional("\\related", "DIRECTORY", null);
+        jdbc.update("UPDATE request_target SET scope_type = 'APPROVED_EXPANSION' WHERE request_id = ? AND target_id = ?",
+                request, target);
+        observe(target, "h", 7);
+
+        RequestResultView view = complete();
+
+        assertThat(view.completion()).isEqualTo(Completion.COMPLETED);
+        assertThat(view(view, target).outsideScope()).isTrue();
+        assertThat(status(target)).isEqualTo("CONFIRMED");
+        assertThat(data.count("target_metadata", "target_id = ? AND size_bytes = 7", target)).isOne();
+    }
+
+    @Test
     void 판단에_사용한_관계와_근거만_확정한다() {
         long target = confirmed("\\a");
         observe(target, "h", 10);
@@ -329,13 +344,14 @@ class FinalizationServiceTest extends FinalizationTestSupport {
     @Test
     void 프로그램_설치_정보가_변경되면_범위_밖의_의존_판단도_재검토로_표시한다() {
         long program = data.confirmedProgram();
-        jdbc.update("INSERT INTO program_metadata VALUES (?, '1.0', NULL, 'INSTALLED', ?)", program, TIME);
+        jdbc.update("INSERT INTO program_metadata VALUES (?, '1.0', NULL, 'INSTALLED', ?, NULL)", program, TIME);
         long evidence = id("INSERT INTO evidence (type, source, content, source_program_id, collected_at, validity_status)"
                 + " VALUES ('INSTALLED_PROGRAM', 's', 'c', ?, ?, 'VALID')", program, TIME);
         long outside = confirmedOutside("\\outside");
         previous(outside, "PROGRAM_REMOVAL_ONLY", "h", evidence);
         previousMember(program, outside, evidence);
-        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, NULL, NULL, 'REMOVED_CONFIRMED', ?)", request, program, TIME);
+        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, NULL, NULL, 'REMOVED_CONFIRMED', ?, NULL,"
+                + " 'CHANGED')", request, program, TIME);
 
         complete();
 
@@ -789,12 +805,14 @@ class FinalizationServiceTest extends FinalizationTestSupport {
         previous(dependent, "CANDIDATE", "old", deletedEvidence);
         previousMember(program, dependent, deletedEvidence);
 
-        jdbc.update("INSERT INTO program_metadata VALUES (?, '1.0', NULL, 'INSTALLED', ?)", program, TIME);
-        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, '2.0', NULL, 'INSTALLED', ?)", request, program, TIME);
-        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, '1.0', NULL, 'INSTALLED', ?)", request,
-                data.provisionalProgram(request), TIME);
+        jdbc.update("INSERT INTO program_metadata VALUES (?, '1.0', NULL, 'INSTALLED', ?, NULL)", program, TIME);
+        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, '2.0', NULL, 'INSTALLED', ?, NULL, 'CHANGED')",
+                request, program, TIME);
+        jdbc.update("INSERT INTO temp_program_observation VALUES (?, ?, '1.0', NULL, 'INSTALLED', ?, NULL,"
+                + " 'NEW_OBSERVATION')", request, data.provisionalProgram(request), TIME);
         jdbc.update("INSERT INTO request_budget VALUES (?, 'QUERY', 1, 0, 'REQUEST', 'r')", request);
         jdbc.update("INSERT INTO submission_receipt VALUES (?, 's', 't', 'h', '1')", request);
+        jdbc.update("INSERT INTO temp_program_source VALUES (?, 'HKLM_64', 'SUCCESS', NULL, 2, ?)", request, TIME);
     }
 
     private long relationship(String key, long target) {

@@ -32,6 +32,7 @@ class StatusCodeConsistencyTest {
             Map.entry("analysis_result.validity_status", ResultValidity.class),
             Map.entry("evidence.type", EvidenceType.class),
             Map.entry("evidence.validity_status", EvidenceValidity.class),
+            Map.entry("external_search_usage.period_type", SearchUsagePeriod.class),
             Map.entry("program_metadata.installation_status", InstallationStatus.class),
             Map.entry("program_target.validity_status", LinkValidity.class),
             Map.entry("program_target_role.relationship_type", ProgramTargetRole.class),
@@ -50,6 +51,8 @@ class StatusCodeConsistencyTest {
             Map.entry("temp_group_target_role.relationship_type", ProgramTargetRole.class),
             Map.entry("temp_grouping_report.validation_status", ReportValidationStatus.class),
             Map.entry("temp_program_observation.installation_status", InstallationStatus.class),
+            Map.entry("temp_program_observation.change_status", ProgramChangeStatus.class),
+            Map.entry("temp_program_source.source", ProgramSource.class),
             Map.entry("temp_relationship.review_status", SubmissionReviewStatus.class),
             Map.entry("temp_target_metadata.change_status", ChangeStatus.class),
             Map.entry("temp_target_metadata.coverage_status", CoverageStatus.class),
@@ -59,7 +62,8 @@ class StatusCodeConsistencyTest {
     /** 설계상 enum의 일부 값만 허용하는 컬럼 */
     private static final Map<String, List<String>> SUBSETS = Map.of(
             "program.registration_status", List.of("PROVISIONAL", "CONFIRMED"),
-            "target_metadata.coverage_status", List.of("COMPLETE", "PROTECTED_EXCLUDED"));
+            "target_metadata.coverage_status", List.of("COMPLETE", "PROTECTED_EXCLUDED"),
+            "temp_program_source.scan_status", List.of("SUCCESS", "PARTIAL_SUCCESS", "FAILED"));
 
     @TempDir
     Path tempDir;

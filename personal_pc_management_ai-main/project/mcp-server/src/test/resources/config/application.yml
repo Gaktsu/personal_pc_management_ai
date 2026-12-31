@@ -1,0 +1,10 @@
+# 테스트 JVM의 표준 입출력을 MCP 통신에 사용하지 않는다. 실제 STDIO 통신은 McpStdioServerTest가 별도 프로세스로 검증한다.
+spring:
+  ai:
+    mcp:
+      server:
+        stdio: false
+pc-agent:
+  mcp:
+    request-id: 1
+    batch-id: 1

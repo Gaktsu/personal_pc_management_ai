@@ -4,5 +4,17 @@ plugins {
 
 dependencies {
     implementation project(':core')
+    // Spring Boot 4.2.1로 빌드된 버전이다. Spring Boot BOM이 관리하지 않으므로 버전을 직접 지정한다.
+    implementation platform('org.springframework.ai:spring-ai-bom:2.1.1')
+    implementation 'org.springframework.ai:spring-ai-starter-mcp-server'
     testImplementation testFixtures(project(':core'))
+}
+
+// 실제 서버 프로세스를 실행하는 테스트가 운영 classpath를 사용하도록 전달한다.
+tasks.named('test') {
+    def serverClasspath = sourceSets.main.runtimeClasspath
+    inputs.files(serverClasspath)
+    doFirst {
+        systemProperty 'mcp.server.classpath', serverClasspath.asPath
+    }
 }

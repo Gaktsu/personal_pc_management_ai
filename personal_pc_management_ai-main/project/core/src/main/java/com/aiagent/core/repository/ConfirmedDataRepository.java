@@ -10,6 +10,7 @@ import com.aiagent.core.model.Evidence;
 import com.aiagent.core.model.ProgramMetadata;
 import com.aiagent.core.model.ProgramTarget;
 import com.aiagent.core.model.Relationship;
+import com.aiagent.core.model.RelationshipMember;
 import com.aiagent.core.model.TargetMetadata;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -163,6 +164,132 @@ public class ConfirmedDataRepository {
         if (!exists(VISIBLE_EVIDENCE, requestId, evidenceId)) {
             throw new RequestAccessException("요청과 관련 없는 확정 근거입니다: " + evidenceId);
         }
+    }
+
+    /**
+     * 요청과 관련된 확정 근거 한 건을 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param evidenceId 확정 근거 ID
+     * @return 확정 근거. 없거나 요청에 허용된 대상과 관련 없으면 빈 값
+     */
+    public Optional<Evidence> findVisibleEvidence(long requestId, long evidenceId) {
+        // 요청에서 볼 수 있는 근거 목록에 있을 때만 가져온다.
+        return jdbc.query("SELECT e.* FROM evidence e WHERE e.id = ?2 AND e.id IN (" + VISIBLE_EVIDENCE + ")",
+                rowMapper(Evidence.class), requestId, evidenceId).stream().findFirst();
+    }
+
+    /**
+     * 요청에 허용된 대상의 확정 판단을 나누어 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 확정 판단 목록(ID 순)
+     */
+    public List<AnalysisResult> findResults(long requestId, int limit, int offset) {
+        // 판단(r)과 요청의 허용 목록(rt)을 연결해 허용된 대상의 판단만 남긴다.
+        return jdbc.query("""
+                SELECT r.* FROM analysis_result r JOIN request_target rt ON rt.target_id = r.target_id
+                WHERE rt.request_id = ? ORDER BY r.id LIMIT ? OFFSET ?""",
+                rowMapper(AnalysisResult.class), requestId, limit, offset);
+    }
+
+    /**
+     * 요청에서 볼 수 있는 확정 관계 중 대상이 참여한 관계를 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 참여한 대상 ID
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 관계 목록(ID 순)
+     */
+    public List<Relationship> findRelationshipsOfTarget(long requestId, long targetId, int limit, int offset) {
+        // 요청에서 볼 수 있는 관계 중 대상(?2)이 참여한 것만 가져온다.
+        return jdbc.query("SELECT r.* FROM relationship r WHERE r.id IN (" + VISIBLE_RELATIONSHIPS + """
+                ) AND EXISTS (SELECT 1 FROM relationship_target m WHERE m.relationship_id = r.id AND m.target_id = ?2)
+                ORDER BY r.id LIMIT ?3 OFFSET ?4""",
+                rowMapper(Relationship.class), requestId, targetId, limit, offset);
+    }
+
+    /**
+     * 요청과 관련된 확정 관계 한 건을 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param relationshipId 확정 관계 ID
+     * @return 확정 관계. 없거나 요청에 허용된 대상이 참여하지 않으면 빈 값
+     */
+    public Optional<Relationship> findRelationship(long requestId, long relationshipId) {
+        // 요청에서 볼 수 있는 관계 목록에 있을 때만 가져온다.
+        return jdbc.query("SELECT * FROM relationship WHERE id = ?2 AND id IN (" + VISIBLE_RELATIONSHIPS + ")",
+                rowMapper(Relationship.class), requestId, relationshipId).stream().findFirst();
+    }
+
+    /**
+     * 확정 관계의 참여 대상 중 요청에 허용된 대상만 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param relationshipId 확정 관계 ID
+     * @return 참여 대상과 역할 목록
+     */
+    public List<RelationshipMember> findRelationshipMembers(long requestId, long relationshipId) {
+        // 허용 목록(rt)에 없는 참여 대상은 연결될 짝이 없어 빠진다.
+        return jdbc.query("""
+                SELECT m.target_id, m.role FROM relationship_target m JOIN request_target rt ON rt.target_id = m.target_id
+                WHERE rt.request_id = ? AND m.relationship_id = ? ORDER BY m.target_id, m.role""",
+                rowMapper(RelationshipMember.class), requestId, relationshipId);
+    }
+
+    /**
+     * 확정 관계가 사용한 근거 ID를 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param relationshipId 확정 관계 ID
+     * @return 근거 ID 목록. 요청과 관련 없는 관계이면 빈 목록
+     */
+    public List<Long> findRelationshipEvidenceIds(long requestId, long relationshipId) {
+        // 요청에서 볼 수 있는 관계일 때만 연결된 근거 ID를 가져온다.
+        return jdbc.queryForList("SELECT evidence_id FROM relationship_evidence WHERE relationship_id = ?2"
+                + " AND relationship_id IN (" + VISIBLE_RELATIONSHIPS + ") ORDER BY evidence_id",
+                Long.class, requestId, relationshipId);
+    }
+
+    /**
+     * 요청에 허용된 대상이 속한 확정 그룹의 프로그램 ID를 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 구성원인 대상 ID. null이면 제한하지 않는다
+     * @param programId 프로그램 ID. null이면 제한하지 않는다
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 프로그램 ID 목록
+     */
+    public List<Long> findGroupProgramIds(long requestId, Long targetId, Long programId, int limit, int offset) {
+        // 한 프로그램에 허용된 구성원이 여럿이면 같은 ID가 반복되므로 DISTINCT로 하나만 남긴다.
+        return jdbc.queryForList("""
+                SELECT DISTINCT g.program_id FROM program_target g JOIN request_target rt ON rt.target_id = g.target_id
+                WHERE rt.request_id = ?1 AND (?2 IS NULL OR g.target_id = ?2) AND (?3 IS NULL OR g.program_id = ?3)
+                ORDER BY g.program_id LIMIT ?4 OFFSET ?5""", Long.class, requestId, targetId, programId, limit, offset);
+    }
+
+    /**
+     * 요청에서 볼 수 있는 확정 근거를 나누어 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 근거의 출처이거나 근거를 판단에 사용한 대상 ID. null이면 제한하지 않는다
+     * @param programId 근거의 출처 프로그램 ID. null이면 제한하지 않는다
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 근거 목록(ID 순)
+     */
+    public List<Evidence> findEvidence(long requestId, Long targetId, Long programId, int limit, int offset) {
+        // 볼 수 있는 근거 중 조건에 맞는 것만 가져온다. 전달하지 않은(NULL) 조건은 적용되지 않는다.
+        return jdbc.query("SELECT e.* FROM evidence e WHERE e.id IN (" + VISIBLE_EVIDENCE + """
+                ) AND (?2 IS NULL OR e.source_target_id = ?2 OR EXISTS (
+                    SELECT 1 FROM analysis_evidence l JOIN analysis_result r ON r.id = l.analysis_result_id
+                    WHERE l.evidence_id = e.id AND r.target_id = ?2))
+                AND (?3 IS NULL OR e.source_program_id = ?3) ORDER BY e.id LIMIT ?4 OFFSET ?5""",
+                rowMapper(Evidence.class), requestId, targetId, programId, limit, offset);
     }
 
     /**

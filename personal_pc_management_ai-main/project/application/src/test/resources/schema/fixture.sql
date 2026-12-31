@@ -1,4 +1,4 @@
--- 34개 테이블 모두에 행이 있는 상태. 요청 1이 정리 대상이고 요청 2는 다른 요청의 데이터이다.
+-- V1의 34개 테이블 모두에 행이 있는 상태. 요청 1이 정리 대상이고 요청 2는 다른 요청의 데이터이다.
 INSERT INTO analysis_request (id, root_path, min_size_bytes, status, started_at, settings, grouping_revision, regroup_count) VALUES (1, 'C:\', 0, 'GROUPING', '2026-12-30T00:00:00Z', '{}', 0, 0);
 INSERT INTO analysis_request (id, root_path, min_size_bytes, status, started_at, settings, grouping_revision, regroup_count) VALUES (2, 'D:\', 0, 'ANALYZING', '2026-12-30T00:00:00Z', '{}', 0, 0);
 
@@ -14,7 +14,7 @@ INSERT INTO target (id, parent_id, name, type, registration_status, created_requ
 INSERT INTO program VALUES (1, 'App', NULL, 'CONFIRMED');
 INSERT INTO program VALUES (2, 'NewApp', 1, 'PROVISIONAL');
 
-INSERT INTO program_metadata VALUES (1, '1.0', NULL, 'INSTALLED', '2026-12-01T00:00:00Z');
+INSERT INTO program_metadata (program_id, version, install_location, installation_status, collected_at) VALUES (1, '1.0', NULL, 'INSTALLED', '2026-12-01T00:00:00Z');
 INSERT INTO target_metadata VALUES (2, NULL, 'GENERAL', '2026-12-01T00:00:00Z', 0, 'c', 'm', 100, 'd', 'COMPLETE');
 INSERT INTO target_metadata VALUES (3, NULL, 'GENERAL', '2026-12-01T00:00:00Z', 0, 'c', 'm', 50, 'd', 'COMPLETE');
 INSERT INTO relationship VALUES (1, 'OWNER:1|CACHE:2', 'example', 'r', 'VALID');
@@ -43,7 +43,7 @@ INSERT INTO analysis_batch_target VALUES (1, 1, 2), (1, 1, 10), (2, 3, 20);
 INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 2, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 100, 'd', 'SUCCESS', 'UNCHANGED');
 INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 3, NULL, 'GENERAL', NULL, 'COMPLETE', 0, NULL, NULL, NULL, NULL, 'SUCCESS', 'DELETED_CONFIRMED');
 INSERT INTO temp_target_metadata (request_id, target_id, modified_at, protection_status, collected_at, coverage_status, excluded_protected_count, coverage_hash, metadata_hash, size_bytes, direct_metadata_hash, scan_status, change_status) VALUES (1, 10, NULL, 'GENERAL', NULL, 'COMPLETE', 0, 'c', 'm', 70, 'd', 'SUCCESS', 'NEW_OBSERVATION');
-INSERT INTO temp_program_observation VALUES (1, 1, '1.1', NULL, 'INSTALLED', NULL), (1, 2, NULL, NULL, 'UNKNOWN', NULL);
+INSERT INTO temp_program_observation (request_id, program_id, version, install_location, installation_status, collected_at) VALUES (1, 1, '1.1', NULL, 'INSTALLED', NULL), (1, 2, NULL, NULL, 'UNKNOWN', NULL);
 INSERT INTO temp_analysis_result VALUES (1, 'p', 'CANDIDATE', 'f', 'i', 's', '2026-12-30T00:00:00Z', 'VALID', 'm', 'd', 'c', 70, 's1', 1, 1, 10);
 INSERT INTO temp_relationship VALUES (1, 1, 'example', 'r', 0, 'VALID', 'k', 's2', 1);
 INSERT INTO temp_relationship_target VALUES (1, 1, 2, 'OWNER'), (1, 1, 10, 'CACHE');

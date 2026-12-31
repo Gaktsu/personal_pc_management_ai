@@ -1,0 +1,133 @@
+# 외부 검색어에 사용할 수 있는 공개된 프로그램과 제조사의 이름. 한 줄에 하나씩 적으며 대소문자는 구분하지 않는다.
+# 누구나 내려받을 수 있는 제품의 이름만 넣는다. 회사 내부 프로그램, 고객이나 프로젝트 이름은 넣지 않는다.
+# 이름을 이루는 단어마다 따로 허용되므로, 흔한 사람 이름이 들어간 제품은 넣지 않는다.
+7-Zip
+Adobe Acrobat Reader
+Adobe After Effects
+Adobe Creative Cloud
+Adobe Illustrator
+Adobe Lightroom
+Adobe Photoshop
+Adobe Premiere Pro
+AMD Radeon Software
+Anki
+Android Studio
+Apache Maven
+Apple iTunes
+Apple iCloud
+Audacity
+Autodesk AutoCAD
+Bandicam
+Bandizip
+Battle.net
+BitTorrent
+Blender
+Brave Browser
+CCleaner
+CMake
+CLion
+CrystalDiskInfo
+CrystalDiskMark
+Cursor
+Cygwin
+DataGrip
+DaVinci Resolve
+DBeaver
+Discord
+DirectX
+Docker Desktop
+Dropbox
+Eclipse
+Epic Games Launcher
+Everything
+Evernote
+Figma
+FileZilla
+FFmpeg
+Firefox
+Foxit Reader
+GIMP
+Git
+GitHub Desktop
+GOG Galaxy
+GoLand
+Google Chrome
+Google Drive
+Gradle
+HandBrake
+Hancom Office
+HWiNFO
+Inkscape
+Intel Graphics
+IntelliJ IDEA
+IrfanView
+JetBrains Toolbox
+Jupyter Notebook
+KakaoTalk
+KeePass
+KMPlayer
+Krita
+LibreOffice
+Logitech G HUB
+Malwarebytes
+MariaDB
+Microsoft Edge
+Microsoft Excel
+Microsoft Office 365
+Microsoft OneDrive
+Microsoft OneNote
+Microsoft Outlook
+Microsoft PowerPoint
+Microsoft SQL Server
+Microsoft Teams
+Microsoft Visual Studio Code
+Microsoft Word
+Minecraft
+MongoDB Compass
+Mozilla Firefox
+Mozilla Thunderbird
+MySQL Workbench
+Node.js
+Notepad++
+Notion
+NVIDIA GeForce Experience
+NVIDIA PhysX
+Obsidian
+OBS Studio
+OpenJDK
+OpenVPN
+Opera
+Oracle VirtualBox
+PostgreSQL
+Postman
+PotPlayer
+PowerShell
+PuTTY
+PyCharm
+Python
+qBittorrent
+Razer Synapse
+Realtek Audio
+Rider
+Riot Games Valorant
+Rufus
+ShareX
+Skype
+Slack
+Spotify
+Steam
+Sublime Text
+TeamViewer
+Telegram Desktop
+TortoiseGit
+Ubisoft Connect
+Unity Hub
+Unreal Engine
+VLC
+VMware Workstation
+WebStorm
+WinRAR
+WinSCP
+Wireshark
+Zoom
+Zotero

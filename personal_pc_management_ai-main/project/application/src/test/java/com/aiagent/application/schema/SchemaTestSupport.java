@@ -48,8 +48,14 @@ abstract class SchemaTestSupport {
     }
 
     void loadFixture() {
+        loadFixture("fixture.sql");
+        loadFixture("fixture-v6.sql");
+        loadFixture("fixture-v7.sql");
+    }
+
+    void loadFixture(String resource) {
         // 한 줄이 한 문장이다. ScriptUtils는 Windows 경로의 역슬래시를 이스케이프 문자로 처리하므로 사용하지 않는다.
-        transaction.executeWithoutResult(status -> lines("fixture.sql").stream()
+        transaction.executeWithoutResult(status -> lines(resource).stream()
                 .filter(line -> !line.startsWith("--")).forEach(jdbc::update));
     }
 

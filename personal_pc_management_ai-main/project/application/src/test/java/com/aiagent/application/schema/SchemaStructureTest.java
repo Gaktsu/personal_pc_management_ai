@@ -14,7 +14,7 @@ class SchemaStructureTest extends SchemaTestSupport {
     @Test
     void 마이그레이션은_한_번만_적용되고_재실행해도_변하지_않는다() {
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success = 1", String.class))
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         loadFixture();
         var before = snapshot();
 
@@ -36,7 +36,7 @@ class SchemaStructureTest extends SchemaTestSupport {
             }, table);
         }
 
-        assertThat(tables()).hasSize(34);
+        assertThat(tables()).hasSize(36);
         assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
     }
 

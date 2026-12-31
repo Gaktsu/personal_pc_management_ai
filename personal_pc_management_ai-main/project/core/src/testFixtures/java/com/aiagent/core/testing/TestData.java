@@ -54,6 +54,31 @@ public final class TestData {
         return batchId;
     }
 
+    /** 실행 중인 묶음을 끝내고 다음 단계의 세션을 시작한다. */
+    public long nextStage(long requestId, String requestStatus, String batchStage, long... targetIds) {
+        jdbc.update("UPDATE analysis_batch SET status = 'SUCCEEDED' WHERE request_id = ?", requestId);
+        jdbc.update("UPDATE analysis_request SET status = ? WHERE id = ?", requestStatus, requestId);
+        long batchId = batch(requestId, targetIds);
+        jdbc.update("UPDATE analysis_batch SET stage = ? WHERE id = ?", batchStage, batchId);
+        return batchId;
+    }
+
+    /** 요청, 단계, 묶음, 대상마다 같은 조회 한도를 설정한다. 제출, 잘못된 입력, 범위 확장의 한도는 넉넉하게 둔다. */
+    public void limits(long requestId, long queries) {
+        jdbc.update("INSERT INTO request_budget (request_id, budget_type, limit_value, used_value, scope_type, scope_id)"
+                + " VALUES (?1, 'QUERY', ?2, 0, 'REQUEST', CAST(?1 AS TEXT)), (?1, 'QUERY', ?2, 0, 'STAGE', 'BATCH_ANALYSIS'),"
+                + " (?1, 'QUERY', ?2, 0, 'BATCH', '*'), (?1, 'QUERY', ?2, 0, 'TARGET', '*'),"
+                + " (?1, 'INVALID_INPUT', 100, 0, 'BATCH', '*'), (?1, 'INVALID_SUBMISSION', 100, 0, 'BATCH', '*'),"
+                + " (?1, 'REJECTED_SEARCH', 100, 0, 'BATCH', '*'),"
+                + " (?1, 'EXPANSION', 100, 0, 'REQUEST', CAST(?1 AS TEXT))", requestId, queries);
+        for (String stage : new String[] {"GROUPING", "REANALYSIS"}) {
+            jdbc.update("INSERT INTO request_budget VALUES (?, 'QUERY', ?, 0, 'STAGE', ?)", requestId, queries, stage);
+        }
+        jdbc.update("INSERT INTO request_budget (request_id, budget_type, limit_value, used_value, scope_type, scope_id)"
+                + " SELECT request_id, 'SUBMIT', 100, 0, scope_type, scope_id FROM request_budget"
+                + " WHERE request_id = ? AND budget_type = 'QUERY'", requestId);
+    }
+
     public long confirmedEvidence(Long sourceTargetId) {
         return id("INSERT INTO evidence (type, source, content, source_target_id, collected_at, validity_status)"
                 + " VALUES ('METADATA', 's', 'c', ?, '2026-12-30T00:00:00Z', 'VALID')", sourceTargetId);

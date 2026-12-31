@@ -88,6 +88,34 @@ public class TempSubmissionQueryRepository {
     }
 
     /**
+     * 임시 관계 한 건을 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param relationshipId 임시 관계 ID
+     * @return 임시 관계. 없거나 다른 요청의 관계이면 빈 값
+     */
+    public Optional<TempRelationship> findRelationship(long requestId, long relationshipId) {
+        // 해당 요청의 임시 관계 한 건을 가져온다.
+        return jdbc.query("SELECT * FROM temp_relationship WHERE request_id = ? AND id = ?",
+                rowMapper(TempRelationship.class), requestId, relationshipId).stream().findFirst();
+    }
+
+    /**
+     * 식별 키가 같은 임시 관계 중 가장 최근 세대의 유효한 관계를 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param relationshipKey 관계의 식별 키
+     * @return 임시 관계. 없으면 빈 값
+     */
+    public Optional<TempRelationship> findValidRelationshipByKey(long requestId, String relationshipKey) {
+        // 식별 키가 같은 유효한 관계를 최근 세대부터 정렬해 첫 번째만 가져온다.
+        return jdbc.query("""
+                SELECT * FROM temp_relationship WHERE request_id = ? AND relationship_key = ? AND review_status = 'VALID'
+                ORDER BY grouping_revision DESC, id DESC LIMIT 1""",
+                rowMapper(TempRelationship.class), requestId, relationshipKey).stream().findFirst();
+    }
+
+    /**
      * 임시 관계에 참여한 대상과 역할을 조회한다.
      *
      * @param requestId 분석 요청 ID
@@ -129,6 +157,33 @@ public class TempSubmissionQueryRepository {
         // 해당 요청의 임시 그룹을 ID 순으로 나누어 가져온다.
         return jdbc.query("SELECT * FROM temp_group WHERE request_id = ? ORDER BY id LIMIT ? OFFSET ?",
                 rowMapper(TempGroup.class), requestId, limit, offset);
+    }
+
+    /**
+     * 그룹화 세대의 유효한 임시 그룹을 모두 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @return 재검토가 필요하거나 대체된 그룹을 뺀 목록(ID 순). 이전 세대의 그룹도 포함한다
+     */
+    public List<TempGroup> findValidGroups(long requestId) {
+        // 완료 보고에 포함할 수 있는 그룹만 가져온다.
+        return jdbc.query("SELECT * FROM temp_group WHERE request_id = ? AND review_status = 'VALID' ORDER BY id",
+                rowMapper(TempGroup.class), requestId);
+    }
+
+    /**
+     * 임시 결과를 제출했고 분석이 완료된 대상의 ID를 모두 조회한다. 그룹화 완료 보고에서 반드시 검토해야 하는 대상이다.
+     *
+     * @param requestId 분석 요청 ID
+     * @return 대상 ID 목록
+     */
+    public List<Long> findAnalyzedTargetIds(long requestId) {
+        // 임시 결과(r)가 있고 분석 상태가 완료인 대상의 ID만 가져온다.
+        return jdbc.queryForList("""
+                SELECT r.target_id FROM temp_analysis_result r
+                JOIN request_target rt ON rt.request_id = r.request_id AND rt.target_id = r.target_id
+                WHERE r.request_id = ? AND rt.analysis_status = 'COMPLETED' ORDER BY r.target_id""",
+                Long.class, requestId);
     }
 
     /**
@@ -219,5 +274,47 @@ public class TempSubmissionQueryRepository {
     private static Set<ProgramTargetRole> parseRoles(String roles) {
         return roles == null ? Set.of()
                 : Arrays.stream(roles.split(",")).map(ProgramTargetRole::valueOf).collect(Collectors.toSet());
+    }
+
+    /**
+     * 대체되지 않은 임시 관계 중 대상이 참여한 관계를 나누어 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 참여한 대상 ID. null이면 제한하지 않는다
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 임시 관계 목록(ID 순)
+     */
+    public List<TempRelationship> findCurrentRelationships(long requestId, Long targetId, int limit, int offset) {
+        // 새 제출로 대체된(SUPERSEDED) 관계는 제외한다. 대상을 지정하지 않으면(?2가 NULL) 참여 대상을 검사하지 않는다.
+        return jdbc.query("""
+                SELECT r.* FROM temp_relationship r
+                WHERE r.request_id = ?1 AND r.review_status <> 'SUPERSEDED' AND (?2 IS NULL OR EXISTS (
+                    SELECT 1 FROM temp_relationship_target m
+                    WHERE m.request_id = r.request_id AND m.relationship_id = r.id AND m.target_id = ?2))
+                ORDER BY r.id LIMIT ?3 OFFSET ?4""",
+                rowMapper(TempRelationship.class), requestId, targetId, limit, offset);
+    }
+
+    /**
+     * 대체되지 않은 임시 그룹을 대상이나 프로그램으로 골라 나누어 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param targetId 구성원인 대상 ID. null이면 제한하지 않는다
+     * @param programId 그룹의 프로그램 ID. null이면 제한하지 않는다
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 임시 그룹 목록(ID 순)
+     */
+    public List<TempGroup> findCurrentGroups(long requestId, Long targetId, Long programId, int limit, int offset) {
+        // 새 제출로 대체된(SUPERSEDED) 그룹은 제외한다. 전달하지 않은(NULL) 조건은 적용되지 않는다.
+        return jdbc.query("""
+                SELECT g.* FROM temp_group g
+                WHERE g.request_id = ?1 AND g.review_status <> 'SUPERSEDED' AND (?3 IS NULL OR g.program_id = ?3)
+                AND (?2 IS NULL OR EXISTS (
+                    SELECT 1 FROM temp_group_target m
+                    WHERE m.request_id = g.request_id AND m.temp_group_id = g.id AND m.target_id = ?2))
+                ORDER BY g.id LIMIT ?4 OFFSET ?5""",
+                rowMapper(TempGroup.class), requestId, targetId, programId, limit, offset);
     }
 }

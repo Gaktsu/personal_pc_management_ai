@@ -16,7 +16,7 @@ public class RequestCleanupRepository {
             "temp_analysis_evidence", "temp_group_evidence", "temp_relationship_evidence",
             "temp_analysis_result", "temp_group_target_role", "temp_group_target", "temp_group",
             "temp_evidence", "temp_relationship_target", "temp_relationship",
-            "temp_program_observation", "temp_target_metadata", "analysis_batch_target",
+            "temp_program_observation", "temp_program_source", "temp_target_metadata", "analysis_batch_target",
             "request_target", "analysis_batch", "submission_receipt", "request_budget");
 
     private final JdbcTemplate jdbc;

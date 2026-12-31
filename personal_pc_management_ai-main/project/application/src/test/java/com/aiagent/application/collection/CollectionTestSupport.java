@@ -28,6 +28,8 @@ import com.aiagent.application.repository.AnalysisBatchRepository;
 import com.aiagent.application.repository.RequestControlRepository;
 import com.aiagent.application.repository.ScanRecordRepository;
 import com.aiagent.core.model.TargetObservation;
+import com.aiagent.core.program.InstalledProgramRecorder;
+import com.aiagent.core.program.InstalledProgramScanner;
 import com.aiagent.core.repository.ObservationRepository;
 import com.aiagent.core.repository.RequestRepository;
 import com.aiagent.core.scan.ScanPolicy;
@@ -71,6 +73,8 @@ abstract class CollectionTestSupport {
     @Autowired ScanRecorder recorder;
     @Autowired MissingTargetFinder missingTargets;
     @Autowired ScanRecordRepository records;
+    @Autowired InstalledProgramScanner programScanner;
+    @Autowired InstalledProgramRecorder programRecorder;
 
     TestData data;
     Path root;
@@ -98,7 +102,8 @@ abstract class CollectionTestSupport {
 
     CollectionResult collectWith(Path start, long minSizeBytes, Function<Path, ScanPolicy> policies) {
         request = collection.createRequest(start, minSizeBytes, "{}");
-        return new CollectionService(transaction, control, requests, recorder, missingTargets, records, policies)
+        return new CollectionService(transaction, control, requests, recorder, missingTargets, records,
+                programScanner, programRecorder, policies)
                 .collect(request);
     }
 

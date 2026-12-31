@@ -1,6 +1,23 @@
 spring:
   application:
     name: pc-cleanup-mcp-server
+  main:
+    # stdout은 MCP 프로토콜 전용이므로 배너를 출력하지 않는다. 로그는 logback-spring.xml에서 stderr로 보낸다.
+    banner-mode: "off"
+    web-application-type: none
+  ai:
+    mcp:
+      server:
+        stdio: true
+        name: pc-cleanup-mcp-server
+        version: 0.0.1
+        # 도구만 제공한다. 도구는 McpToolConfiguration에 등록한 것이 전부이다.
+        annotation-scanner:
+          enabled: false
+        capabilities:
+          resource: false
+          prompt: false
+          completion: false
   transaction:
     # 커밋이 SQLITE_BUSY로 실패하면 바로 롤백한다. 롤백하지 않으면 연결을 정리하며 자동 커밋을 다시 켤 때
     # sqlite-jdbc가 남은 트랜잭션을 커밋해, 실패로 보고한 변경이 저장될 수 있다.
@@ -9,6 +26,15 @@ spring:
 # DB 경로(pc-agent.database.path)와 잠금 대기 시간(pc-agent.database.busy-timeout-ms)의 기본값은
 # 두 프로세스가 어긋나지 않도록 core의 DatabaseProperties에서 정의한다.
 # 재정의할 때는 두 프로세스에 같은 환경 변수(PCAGENT_DATABASE_PATH, PCAGENT_DATABASE_BUSYTIMEOUTMS)를 전달한다.
+#
+# 분석 요청 ID(pc-agent.mcp.request-id)와 묶음 ID(pc-agent.mcp.batch-id)는 기본값이 없다. 이 서버를 실행하는 application이
+# 환경 변수 PCAGENT_MCP_REQUESTID, PCAGENT_MCP_BATCHID나 실행 인자로 전달해야 하며, 하나라도 없으면 서버가 시작되지 않는다.
+# 도구 입력으로는 받지 않는다. 묶음마다 서버를 새로 실행해야 하며, 다른 묶음이 시작되면 이 서버의 호출은 거부된다.
 pc-agent:
   database:
     create-if-missing: false
+  # 외부 검색 API Key는 환경 변수 TAVILY_API_KEY에서만 읽는다. 이 파일, 실행 인자, DB에 넣지 않는다.
+  search:
+    daily-limit: 30
+    # 서비스가 제공하는 무료 크레딧보다 크게 지정해도 무료 크레딧까지만 사용한다.
+    monthly-credit-limit: 1000

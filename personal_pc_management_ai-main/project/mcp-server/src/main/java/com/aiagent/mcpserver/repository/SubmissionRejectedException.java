@@ -4,7 +4,7 @@ package com.aiagent.mcpserver.repository;
 public class SubmissionRejectedException extends RuntimeException {
 
     public enum Reason {
-        REQUEST_CLOSED, SUBMISSION_ID_CONFLICT, BUDGET_EXCEEDED
+        REQUEST_CLOSED, BATCH_CLOSED, SUBMISSION_ID_CONFLICT, BUDGET_EXCEEDED, NO_RUNNING_BATCH
     }
 
     private final Reason reason;
@@ -17,7 +17,7 @@ public class SubmissionRejectedException extends RuntimeException {
     /**
      * 거부된 이유를 반환한다.
      *
-     * @return 요청 종료, 제출 ID 충돌, 예산 초과 중 하나
+     * @return 요청 종료, 세션의 묶음 종료, 제출 ID 충돌, 예산 초과, 실행 중인 묶음 없음 중 하나
      */
     public Reason reason() {
         return reason;

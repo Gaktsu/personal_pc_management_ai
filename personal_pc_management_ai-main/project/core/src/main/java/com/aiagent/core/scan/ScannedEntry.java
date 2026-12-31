@@ -2,10 +2,14 @@ package com.aiagent.core.scan;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Objects;
 
+import com.aiagent.core.model.ChangeStatus;
 import com.aiagent.core.model.CoverageStatus;
 import com.aiagent.core.model.ProtectionStatus;
 import com.aiagent.core.model.ScanStatus;
+import com.aiagent.core.model.TargetMetadata;
+import com.aiagent.core.model.TargetObservation;
 
 /**
  * 탐색한 항목 하나의 메타데이터. path는 내부 전용이며 외부로 제공할 때는 마스킹해야 한다.
@@ -57,5 +61,37 @@ public record ScannedEntry(
      */
     public boolean isAbsenceConfirmed() {
         return issue == ScanIssue.NOT_FOUND && coverageStatus == CoverageStatus.COMPLETE;
+    }
+
+    /**
+     * 요청의 임시 저장소에 기록할 관찰값으로 바꾼다.
+     *
+     * @param before 비교할 이전 확정값. 없으면 null
+     * @param volumeId 탐색하는 동안 같은 장치였음을 확인한 식별값. 확인하지 못했으면 null
+     */
+    public TargetObservation toObservation(long requestId, long targetId, TargetMetadata before, String volumeId) {
+        Fingerprint f = fingerprint;
+        return new TargetObservation(requestId, targetId, modifiedAt, protectionStatus, collectedAt, coverageStatus,
+                excludedProtectedCount, f == null ? null : f.coverageHash(), f == null ? null : f.metadataHash(), sizeBytes,
+                f == null ? null : f.directMetadataHash(), scanStatus, compareWith(before), protectedBytes,
+                containsGuarded, volumeId);
+    }
+
+    /** 이전 확정값과 비교한다. 비교할 수 없으면 변경되었다고도, 그대로라고도 하지 않는다. */
+    private ChangeStatus compareWith(TargetMetadata before) {
+        if (scanStatus != ScanStatus.SUCCESS) {
+            return ChangeStatus.UNKNOWN;
+        }
+        if (before == null) {
+            return ChangeStatus.NEW_OBSERVATION;
+        }
+        // 관찰 범위가 다르면 지문이 달라도 실제 변경인지 알 수 없다.
+        if (fingerprint == null || before.metadataHash() == null
+                || !fingerprint.coverageHash().equals(before.coverageHash())) {
+            return ChangeStatus.UNKNOWN;
+        }
+        return fingerprint.metadataHash().equals(before.metadataHash())
+                && Objects.equals(fingerprint.directMetadataHash(), before.directMetadataHash())
+                ? ChangeStatus.UNCHANGED : ChangeStatus.CHANGED;
     }
 }

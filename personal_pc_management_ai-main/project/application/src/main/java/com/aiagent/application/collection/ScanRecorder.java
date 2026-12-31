@@ -6,13 +6,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
 import com.aiagent.application.repository.ScanRecordRepository;
-import com.aiagent.core.model.ChangeStatus;
 import com.aiagent.core.model.RequestScope;
 import com.aiagent.core.model.ScanStatus;
 import com.aiagent.core.model.Target;
@@ -23,7 +21,6 @@ import com.aiagent.core.repository.ConfirmedDataRepository;
 import com.aiagent.core.repository.ObservationRepository;
 import com.aiagent.core.repository.RequestTargetRepository;
 import com.aiagent.core.repository.TargetRepository;
-import com.aiagent.core.scan.Fingerprint;
 import com.aiagent.core.scan.ScanEntryType;
 import com.aiagent.core.scan.ScanIssue;
 import com.aiagent.core.scan.ScanListener;
@@ -74,25 +71,6 @@ class ScanRecorder {
             requestTargets.add(observation.requestId(), observation.targetId(), RequestScope.INITIAL);
         }
         observations.saveTarget(observation);
-    }
-
-    /** 이전 확정값과 비교한다. 비교할 수 없으면 변경되었다고도, 그대로라고도 하지 않는다. */
-    static ChangeStatus compare(TargetMetadata before, ScannedEntry now) {
-        if (now.scanStatus() != ScanStatus.SUCCESS) {
-            return ChangeStatus.UNKNOWN;
-        }
-        if (before == null) {
-            return ChangeStatus.NEW_OBSERVATION;
-        }
-        Fingerprint fingerprint = now.fingerprint();
-        // 관찰 범위가 다르면 지문이 달라도 실제 변경인지 알 수 없다.
-        if (fingerprint == null || before.metadataHash() == null
-                || !fingerprint.coverageHash().equals(before.coverageHash())) {
-            return ChangeStatus.UNKNOWN;
-        }
-        return fingerprint.metadataHash().equals(before.metadataHash())
-                && Objects.equals(fingerprint.directMetadataHash(), before.directMetadataHash())
-                ? ChangeStatus.UNCHANGED : ChangeStatus.CHANGED;
     }
 
     /** 요청 하나의 기록 상태. 항목을 모아 여러 번의 짧은 트랜잭션으로 저장한다. */
@@ -169,16 +147,12 @@ class ScanRecorder {
                 records.linkParent(requestId, id, waitingForParent.getOrDefault(path, List.of()));
                 waitingForParent.remove(path);
             }
-            Fingerprint f = entry.fingerprint();
             // 확정 메타데이터는 요청에 허용된 대상만 조회할 수 있으므로 허용 목록에 먼저 추가한다.
             if (requestTargets.find(requestId, id).isEmpty()) {
                 requestTargets.add(requestId, id, RequestScope.INITIAL);
             }
             TargetMetadata before = confirmed.findTargetMetadata(requestId, id).orElse(null);
-            save(new TargetObservation(requestId, id, entry.modifiedAt(), entry.protectionStatus(), entry.collectedAt(),
-                    entry.coverageStatus(), entry.excludedProtectedCount(), f == null ? null : f.coverageHash(),
-                    f == null ? null : f.metadataHash(), entry.sizeBytes(), f == null ? null : f.directMetadataHash(),
-                    entry.scanStatus(), compare(before, entry), entry.protectedBytes(), entry.containsGuarded(), null));
+            save(entry.toObservation(requestId, id, before, null));
         }
 
         private long register(String path, TargetType type) {

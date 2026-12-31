@@ -119,7 +119,7 @@ class DeletionOrderTest extends SchemaTestSupport {
                 expected.put("DELETE FROM " + table + " WHERE request_id = ?", count);
             }
         });
-        assertThat(expected).hasSize(20);
+        assertThat(expected).hasSize(21);
         StepJdbcTemplate steps = new StepJdbcTemplate(dataSource, -1);
 
         abort(steps);

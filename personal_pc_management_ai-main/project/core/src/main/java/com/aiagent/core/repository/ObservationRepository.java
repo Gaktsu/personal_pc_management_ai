@@ -3,9 +3,11 @@ package com.aiagent.core.repository;
 import static com.aiagent.core.database.SqlValues.params;
 import static com.aiagent.core.database.SqlValues.rowMapper;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.aiagent.core.model.ProgramObservation;
+import com.aiagent.core.model.ProgramSourceResult;
 import com.aiagent.core.model.TargetObservation;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -78,13 +80,44 @@ public class ObservationRepository {
         // excluded는 방금 넣으려던 새 값을 뜻한다.
         jdbc.update("""
                 INSERT INTO temp_program_observation
-                    (request_id, program_id, version, install_location, installation_status, collected_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                    (request_id, program_id, version, install_location, installation_status, collected_at,
+                    registrations, change_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (request_id, program_id) DO UPDATE SET
                     version = excluded.version, install_location = excluded.install_location,
-                    installation_status = excluded.installation_status, collected_at = excluded.collected_at""",
+                    installation_status = excluded.installation_status, collected_at = excluded.collected_at,
+                    registrations = excluded.registrations, change_status = excluded.change_status""",
                 params(o.requestId(), o.programId(), o.version(), o.installLocation(), o.installationStatus(),
-                        o.collectedAt()));
+                        o.collectedAt(), o.registrations(), o.changeStatus()));
+    }
+
+    /**
+     * 설치 목록 출처 하나의 조회 결과를 저장한다. 같은 요청에서 다시 조회했으면 이전 결과를 대체한다.
+     *
+     * @param r 저장할 조회 결과(요청 ID와 출처 포함)
+     */
+    public void saveProgramSource(ProgramSourceResult r) {
+        // 처음이면 추가하고, 요청 ID와 출처가 모두 같은 행이 이미 있으면(ON CONFLICT) 그 행을 수정한다.
+        jdbc.update("""
+                INSERT INTO temp_program_source
+                    (request_id, source, scan_status, failure_code, program_count, collected_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (request_id, source) DO UPDATE SET
+                    scan_status = excluded.scan_status, failure_code = excluded.failure_code,
+                    program_count = excluded.program_count, collected_at = excluded.collected_at""",
+                params(r.requestId(), r.source(), r.scanStatus(), r.failureCode(), r.programCount(), r.collectedAt()));
+    }
+
+    /**
+     * 현재 요청에서 설치 목록을 조회한 출처별 결과를 조회한다. 실패한 출처가 있으면 목록이 불완전하다.
+     *
+     * @param requestId 분석 요청 ID
+     * @return 출처별 조회 결과. 설치 목록을 조회하지 않았으면 빈 목록
+     */
+    public List<ProgramSourceResult> findProgramSources(long requestId) {
+        // 이 요청의 출처별 조회 결과를 모두 가져온다.
+        return jdbc.query("SELECT * FROM temp_program_source WHERE request_id = ? ORDER BY source",
+                rowMapper(ProgramSourceResult.class), requestId);
     }
 
     /**

@@ -60,11 +60,14 @@ public class ConfirmedMetadataRepository {
         // 처음이면 추가하고, 같은 프로그램의 행이 이미 있으면(ON CONFLICT) 그 행을 수정한다.
         // excluded는 방금 넣으려던 새 값을 뜻한다.
         jdbc.update("""
-                INSERT INTO program_metadata (program_id, version, install_location, installation_status, collected_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO program_metadata
+                    (program_id, version, install_location, installation_status, collected_at, registrations)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT (program_id) DO UPDATE SET
                     version = excluded.version, install_location = excluded.install_location,
-                    installation_status = excluded.installation_status, collected_at = excluded.collected_at""",
-                params(m.programId(), m.version(), m.installLocation(), m.installationStatus(), m.collectedAt()));
+                    installation_status = excluded.installation_status, collected_at = excluded.collected_at,
+                    registrations = excluded.registrations""",
+                params(m.programId(), m.version(), m.installLocation(), m.installationStatus(), m.collectedAt(),
+                        m.registrations()));
     }
 }

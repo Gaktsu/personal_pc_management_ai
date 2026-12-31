@@ -29,6 +29,7 @@ analysis_batch_target(request_id,target_id)->request_target(request_id,target_id
 temp_target_metadata(request_id,target_id)->request_target(request_id,target_id) CASCADE
 temp_program_observation(request_id)->analysis_request(id) CASCADE
 temp_program_observation(program_id)->program(id) RESTRICT
+temp_program_source(request_id)->analysis_request(id) CASCADE
 temp_analysis_result(request_id,target_id)->request_target(request_id,target_id) CASCADE
 temp_analysis_result(request_id,batch_id,target_id)->analysis_batch_target(request_id,batch_id,target_id) CASCADE
 temp_evidence(request_id)->analysis_request(id) CASCADE

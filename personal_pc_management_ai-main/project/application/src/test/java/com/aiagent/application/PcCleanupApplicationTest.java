@@ -35,7 +35,7 @@ class PcCleanupApplicationTest {
     @Test
     void 앱을_시작하면_DB를_만들고_마이그레이션한다() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = 1", Integer.class))
-                .isEqualTo(5);
+                .isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM target", Integer.class)).isZero();
     }
 
@@ -43,7 +43,7 @@ class PcCleanupApplicationTest {
     void 트랜잭션_도중_실패하면_모두_롤백한다() {
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             jdbc.update("INSERT INTO program (name, registration_status) VALUES ('p', 'CONFIRMED')");
-            jdbc.update("INSERT INTO program_metadata VALUES (999, NULL, NULL, 'UNKNOWN', 't')");
+            jdbc.update("INSERT INTO program_metadata VALUES (999, NULL, NULL, 'UNKNOWN', 't', NULL)");
         })).hasStackTraceContaining("FOREIGN KEY constraint failed");
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM program", Integer.class)).isZero();

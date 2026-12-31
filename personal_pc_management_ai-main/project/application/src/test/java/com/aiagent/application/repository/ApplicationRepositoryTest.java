@@ -152,6 +152,28 @@ class ApplicationRepositoryTest {
     }
 
     @Test
+    void 요청의_모든_한도를_조회와_제출로_나누어_설정한다() {
+        budgets.createAll(request, RequestLimits.DEFAULT);
+
+        List<RequestBudget> all = budgets.findAll(request);
+        assertThat(all).allMatch(b -> b.usedValue() == 0);
+        for (String type : List.of(RequestBudget.QUERY, RequestBudget.SUBMIT)) {
+            assertThat(all).filteredOn(b -> b.budgetType().equals(type)).extracting(RequestBudget::scopeId)
+                    .containsExactlyInAnyOrder(Long.toString(request), "BATCH_ANALYSIS", "GROUPING", "REANALYSIS", "*", "*");
+        }
+        assertThat(all).extracting(RequestBudget::budgetType).contains(RequestBudget.INVALID_INPUT,
+                RequestBudget.INVALID_SUBMISSION, RequestBudget.REJECTED_SEARCH, RequestBudget.EXPANSION);
+    }
+
+    @Test
+    void 단계_한도의_합이_요청_한도를_넘거나_빠진_단계가_있으면_거부한다() {
+        assertThatThrownBy(() -> new RequestLimits.Calls(10, Map.of(BatchStage.BATCH_ANALYSIS, 9L,
+                BatchStage.GROUPING, 1L, BatchStage.REANALYSIS, 1L), 5, 5)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RequestLimits.Calls(10, Map.of(BatchStage.BATCH_ANALYSIS, 9L), 5, 5))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void 판단을_다시_저장하면_ID를_유지하고_내용과_근거를_대체한다() {
         long first = evidence.insert(confirmedEvidence(target));
         long second = evidence.insert(confirmedEvidence(target));
@@ -252,8 +274,8 @@ class ApplicationRepositoryTest {
                 .hasStackTraceContaining("CHECK constraint failed");
 
         long program = data.confirmedProgram();
-        ProgramMetadata removed = new ProgramMetadata(program, null, null, InstallationStatus.REMOVED_CONFIRMED, T2);
-        metadata.saveProgram(new ProgramMetadata(program, "1", "C:\\App", InstallationStatus.INSTALLED, T1));
+        ProgramMetadata removed = new ProgramMetadata(program, null, null, InstallationStatus.REMOVED_CONFIRMED, T2, null);
+        metadata.saveProgram(new ProgramMetadata(program, "1", "C:\\App", InstallationStatus.INSTALLED, T1, "HKCU\\APP"));
         metadata.saveProgram(removed);
         assertThat(confirmed.findProgramMetadata(program)).contains(removed);
     }

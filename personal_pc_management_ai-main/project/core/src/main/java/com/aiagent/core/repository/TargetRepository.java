@@ -112,4 +112,20 @@ public class TargetRepository {
                 WHERE created_request_id = ? AND absolute_path = ? AND registration_status = 'PROVISIONAL'""",
                 rowMapper(Target.class), requestId, absolutePath).stream().findFirst();
     }
+
+    /**
+     * 이번 요청에서 범위 밖 관련 경로로 승인한 디렉토리와 그 하위 대상을 조회한다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param absolutePath 승인한 디렉토리의 정규화된 절대 경로
+     * @return 이미 등록된 확장 대상 목록
+     */
+    public List<Target> findExpansionTree(long requestId, String absolutePath) {
+        // 경로가 같거나, 앞부분이 "경로\"와 같은 확장 대상만 가져온다.
+        return jdbc.query("""
+                SELECT t.* FROM target t JOIN request_target rt ON rt.target_id = t.id
+                WHERE rt.request_id = ?1 AND rt.scope_type = 'APPROVED_EXPANSION'
+                AND (t.absolute_path = ?2 OR substr(t.absolute_path, 1, length(?2) + 1) = ?2 || '\\')""",
+                rowMapper(Target.class), requestId, absolutePath);
+    }
 }

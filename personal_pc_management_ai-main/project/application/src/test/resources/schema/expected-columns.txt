@@ -16,6 +16,7 @@ program_metadata|version|TEXT|0|0|0
 program_metadata|install_location|TEXT|0|0|0
 program_metadata|installation_status|TEXT|1|0|1
 program_metadata|collected_at|TEXT|1|0|0
+program_metadata|registrations|TEXT|0|0|0
 target_metadata|target_id|INTEGER|1|1|0
 target_metadata|modified_at|TEXT|0|0|0
 target_metadata|protection_status|TEXT|1|0|1
@@ -120,6 +121,14 @@ temp_program_observation|version|TEXT|0|0|0
 temp_program_observation|install_location|TEXT|0|0|0
 temp_program_observation|installation_status|TEXT|1|0|1
 temp_program_observation|collected_at|TEXT|0|0|0
+temp_program_observation|registrations|TEXT|0|0|0
+temp_program_observation|change_status|TEXT|1|0|1
+temp_program_source|request_id|INTEGER|1|1|0
+temp_program_source|source|TEXT|1|1|1
+temp_program_source|scan_status|TEXT|1|0|1
+temp_program_source|failure_code|TEXT|0|0|0
+temp_program_source|program_count|INTEGER|1|0|1
+temp_program_source|collected_at|TEXT|1|0|0
 temp_analysis_result|id|INTEGER|1|1|0
 temp_analysis_result|purpose|TEXT|1|0|0
 temp_analysis_result|decision_status|TEXT|1|0|1
@@ -225,3 +234,7 @@ temp_group_target_role|request_id|INTEGER|1|1|0
 temp_group_target_role|temp_group_id|INTEGER|1|1|0
 temp_group_target_role|target_id|INTEGER|1|1|0
 temp_group_target_role|relationship_type|TEXT|1|1|1
+external_search_usage|provider|TEXT|1|1|0
+external_search_usage|period_type|TEXT|1|1|1
+external_search_usage|period|TEXT|1|1|0
+external_search_usage|used_value|INTEGER|1|0|1

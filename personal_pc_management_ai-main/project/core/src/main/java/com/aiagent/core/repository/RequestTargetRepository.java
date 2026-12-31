@@ -115,4 +115,22 @@ public class RequestTargetRepository {
         return jdbc.update("UPDATE request_target SET reanalysis_required = ? WHERE request_id = ? AND target_id = ?",
                 params(required, requestId, targetId)) == 1;
     }
+
+    /**
+     * 분석하거나 다시 검토할 대상을 조회한다. 묶음에 배정되었거나, 재분석이 필요하거나, 분석하지 못한 대상이다.
+     *
+     * @param requestId 분석 요청 ID
+     * @param limit 최대 조회 개수
+     * @param offset 앞에서 건너뛸 개수
+     * @return 검토 대상 목록(대상 ID 순)
+     */
+    public List<RequestTarget> findReviewTargets(long requestId, int limit, int offset) {
+        // 요청의 허용 목록에는 탐색한 모든 파일이 있으므로, 분석과 관련된 대상만 남긴다.
+        return jdbc.query("""
+                SELECT rt.* FROM request_target rt
+                WHERE rt.request_id = ? AND (rt.reanalysis_required = 1 OR rt.analysis_status <> 'PENDING' OR EXISTS (
+                    SELECT 1 FROM analysis_batch_target b
+                    WHERE b.request_id = rt.request_id AND b.target_id = rt.target_id))
+                ORDER BY rt.target_id LIMIT ? OFFSET ?""", rowMapper(RequestTarget.class), requestId, limit, offset);
+    }
 }
